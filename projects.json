@@ -1,0 +1,116 @@
+[
+  {
+    "id": "nesu-karo-bubble",
+    "section": "games",
+    "title": "Nesu Karo Bubble",
+    "color": "#6fd3ff",
+    "cover": "covers/nesu-karo-bubble.webp",
+    "pitch": {
+      "en": "A kid keeps blowing bubbles while you're trying to nap. Climb after him and pop every one.",
+      "id": "Ada bocah yang terus meniup gelembung saat kamu mau tidur siang. Kejar dia ke atas dan pecahkan semuanya."
+    },
+    "facts": [
+      { "en": "Keyboard", "id": "Keyboard" },
+      { "en": "Touch", "id": "Layar sentuh" },
+      { "en": "Gamepad", "id": "Gamepad" }
+    ],
+    "play": "/play/nesu-karo-bubble/",
+    "links": []
+  },
+  {
+    "id": "tank",
+    "section": "games",
+    "title": "Tank",
+    "color": "#ffd83d",
+    "cover": "covers/tank.webp",
+    "pitch": {
+      "en": "Roam the field and fire both barrels. Move with WASD, shoot with K.",
+      "id": "Jelajahi lapangan dan tembakkan dua laras. Gerak dengan WASD, tembak dengan K."
+    },
+    "facts": [
+      { "en": "Early prototype", "id": "Prototipe awal" },
+      { "en": "Keyboard", "id": "Keyboard" },
+      { "en": "Touch", "id": "Layar sentuh" }
+    ],
+    "play": "https://tank.1002045.xyz/",
+    "links": []
+  },
+  {
+    "id": "platformer",
+    "section": "games",
+    "title": "Platformer",
+    "color": "#7ee081",
+    "cover": "covers/platformer.webp",
+    "pitch": {
+      "en": "Run and hop across the hills. Move with A and D, jump with K.",
+      "id": "Lari dan lompat melewati bukit. Gerak dengan A dan D, lompat dengan K."
+    },
+    "facts": [
+      { "en": "Early prototype", "id": "Prototipe awal" },
+      { "en": "Keyboard", "id": "Keyboard" },
+      { "en": "Touch", "id": "Layar sentuh" }
+    ],
+    "play": "https://platformer.1002045.xyz/",
+    "links": []
+  },
+  {
+    "id": "drt",
+    "section": "apps",
+    "title": "drt",
+    "color": "#ff7a59",
+    "cover": "covers/drt.svg",
+    "pitch": {
+      "en": "Watch Dota 2 replays and live matches in a terminal.",
+      "id": "Tonton replay dan pertandingan langsung Dota 2 di terminal."
+    },
+    "facts": [
+      { "en": "Windows", "id": "Windows" },
+      { "en": "Linux", "id": "Linux" },
+      { "en": "Go", "id": "Go" }
+    ],
+    "credit": {
+      "text": { "en": "Built on ronaudinho/drt", "id": "Dikembangkan dari ronaudinho/drt" },
+      "url": "https://github.com/ronaudinho/drt"
+    },
+    "links": [
+      { "label": { "en": "Download", "id": "Unduh" }, "url": "https://github.com/Moanrisy/drt/releases/latest" },
+      { "label": { "en": "Code", "id": "Kode" }, "url": "https://github.com/Moanrisy/drt" }
+    ]
+  },
+  {
+    "id": "pray-timer",
+    "section": "apps",
+    "title": "Pray Timer",
+    "color": "#ffb02e",
+    "cover": "covers/pray-timer.svg",
+    "pitch": {
+      "en": "A small desktop window with today's prayer times and how long until the next one.",
+      "id": "Jendela kecil di desktop berisi jadwal salat hari ini dan sisa waktu menuju salat berikutnya."
+    },
+    "facts": [
+      { "en": "Build it yourself", "id": "Build sendiri" },
+      { "en": "Rust + Tauri", "id": "Rust + Tauri" }
+    ],
+    "links": [
+      { "label": { "en": "Code", "id": "Kode" }, "url": "https://github.com/Moanrisy/pray-timer-desktop-app-with-tauri-rust" }
+    ]
+  },
+  {
+    "id": "clock-in-task",
+    "section": "apps",
+    "title": "Clock-in Task",
+    "color": "#c9a7ff",
+    "cover": "covers/clock-in-task.svg",
+    "pitch": {
+      "en": "Keeps the task you clocked into in Emacs on screen, so you remember what you're doing.",
+      "id": "Menampilkan tugas yang sedang kamu clock-in di Emacs, supaya tidak lupa sedang mengerjakan apa."
+    },
+    "facts": [
+      { "en": "Build it yourself", "id": "Build sendiri" },
+      { "en": "Go + Fyne", "id": "Go + Fyne" }
+    ],
+    "links": [
+      { "label": { "en": "Code", "id": "Kode" }, "url": "https://github.com/Moanrisy/clock-in-task-fyne" }
+    ]
+  }
+]
