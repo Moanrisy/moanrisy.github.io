@@ -48,7 +48,7 @@ h1 { font: 400 clamp(38px, 6vw, 92px)/1 var(--display); text-wrap: balance; over
 .actions > :hover { transform: translate(-2px, -2px); }
 .actions > :active { transform: translate(6px, 6px); box-shadow: none; }
 .credit { margin-top: 22px; font-size: 16px; }
-.screen { justify-self: center; width: 100%; max-width: calc((100dvh - 385px) * 4 / 3); min-width: min(100%, 300px); border: 6px solid var(--ink); background: var(--ink); box-shadow: 14px 14px 0 var(--ink); }
+.screen { justify-self: center; width: 100%; max-width: calc((100dvh - 385px) * 4 / 3); min-width: min(100%, 300px); border: 6px solid var(--ink); background: var(--paper); box-shadow: 14px 14px 0 var(--ink); }
 .screen img { display: block; width: 100%; height: auto; }
 .hundred { display: grid; aspect-ratio: 4 / 3; grid-template-rows: 1.5fr 1fr; background: var(--paper); font-family: var(--display); line-height: 1; container-type: inline-size; }
 .hundred span { display: grid; place-items: center; font-size: 40cqw; }
