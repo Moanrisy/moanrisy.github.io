@@ -1,51 +1,45 @@
-
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>100th 2045 id</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-    :root {
-      --primary: #ff3b3b;
-      --background: #f5f5f5;
-      --border: black;
-    }
-    .neo-card {
-      background: white;
-      border: 4px solid var(--border);
-      box-shadow: 6px 6px 0px black;
-      transition: transform 0.1s ease-in-out;
-    }
-    .neo-card:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 8px 8px 0px black;
-    }
-    </style>
-  </head>
-  <body class="bg-[var(--background)] text-black font-sans">
-    <div class="max-w-4xl mx-auto px-4 py-10">
-      <h1 class="text-4xl font-bold border-b-4 border-black inline-block">100 Tahun di 2045 Indonesia Merdeka</h1>
-      <p class="mt-2 text-lg">Game edukasi buat Indonesia! 🎮</p>
-
-      <div class="grid md:grid-cols-2 gap-6 mt-6">
-        <!-- Example Game Card -->
-
-        <div class="neo-card p-4">
-          <h2 class="text-2xl font-bold">Tank</h2>
-          <img src="your-game-preview.jpg" alt="Game Preview" class="w-full h-auto border-4 border-black" width="100%" height="200">
-          <a href="https://tank.1002045.xyz" target="_blank" class="block text-white text-center mt-3 p-2 bg-[var(--primary)] border-4 border-black shadow-lg hover:opacity-80">Mau main</a>
-        </div>
-        <!-- Add more games here -->
-        <div class="neo-card p-4">
-          <h2 class="text-2xl font-bold">Platformer</h2>
-          <img src="your-game-preview.jpg" alt="Game Preview" class="w-full h-auto border-4 border-black" width="100%" height="200">
-          <a href="https://platformer.1002045.xyz" target="_blank" class="block text-white text-center mt-3 p-2 bg-[var(--primary)] border-4 border-black shadow-lg hover:opacity-80">Mau main</a>
-        </div>
-
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>1002045: games and apps by Moanrisy</title>
+  <meta name="description" content="Pick a game and play it in your browser, or grab one of the apps. Made by Moanrisy.">
+  <meta name="theme-color" content="#6fd3ff">
+  <meta property="og:title" content="1002045: games and apps by Moanrisy">
+  <meta property="og:description" content="Pick a game and play it in your browser, or grab one of the apps.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://1002045.xyz/">
+  <meta property="og:image" content="https://1002045.xyz/covers/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' fill='%23ffd83d' stroke='%2317130f' stroke-width='4'/><path d='M12 9v14l11-7z' fill='%2317130f'/></svg>">
+  <link rel="preload" href="fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="console">
+    <header id="bar">
+      <a class="brand" href="#games">1002045</a>
+      <nav id="tabs"></nav>
+      <div class="toggles">
+        <button id="lang" type="button"></button>
+        <button id="sound" type="button"></button>
       </div>
-    </div>
-  </body>
+    </header>
+    <main id="stage">
+      <noscript>
+        <h1>Games and apps by Moanrisy</h1>
+        <p>This menu needs JavaScript. You can still open the games directly:
+          <a href="/play/nesu-karo-bubble/">Nesu Karo Bubble</a>,
+          <a href="https://tank.1002045.xyz/">Tank</a>,
+          <a href="https://platformer.1002045.xyz/">Platformer</a>,
+          or see <a href="https://github.com/Moanrisy">my GitHub</a>.</p>
+      </noscript>
+    </main>
+    <div id="shelf"></div>
+    <footer id="hints"></footer>
+  </div>
+  <div id="player" hidden></div>
+</body>
 </html>
-

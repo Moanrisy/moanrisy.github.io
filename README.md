@@ -1,1 +1,27 @@
-# moanrisy.github.io
+# 1002045.xyz
+
+My games and apps, on a site that works like a console home screen.
+
+## Add a project
+
+1. Put a 4:3 cover in `covers/` (960x720 `.webp`, or an `.svg`).
+2. Add an entry to `projects.json`. Its place in the file is its place on the shelf.
+3. Run the checks: `node --test tests/*.test.mjs`
+
+| Field | What it is |
+|---|---|
+| `id` | short name used in links, like `#games/tank` |
+| `section` | `games` or `apps` |
+| `color` | background while it is selected; keep it light enough for black text |
+| `pitch`, `facts` | text in English (`en`) and Indonesian (`id`) |
+| `play` | address opened full screen by the Play button (optional) |
+| `links` | other buttons, such as Download or Code; can be `[]` if there is a `play` |
+| `credit` | who it builds on (optional) |
+
+To host a game here, copy its finished build to `play/<id>/` and set `play` to `/play/<id>/`.
+Build without source maps if the code is private. For Nesu Karo Bubble: `npx vite build --sourcemap false`.
+
+## Run it locally
+
+Any static server works, for example `python -m http.server 4545`, then open http://localhost:4545.
+There is no build step. Fonts are under the SIL Open Font License (see `fonts/`).

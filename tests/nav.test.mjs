@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { move, parseHash, swipeDir } from "../js/nav.mjs";
+import { readFileSync } from "node:fs";
+
+// Loaded as text so the site needs no package.json to mark its .js files as modules.
+const source = readFileSync(new URL("../js/nav.js", import.meta.url), "utf8");
+const { move, parseHash, swipeDir } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 
 const counts = [3, 2, 4];
 test("left and right stop at the ends, however long a key is held", () => {
