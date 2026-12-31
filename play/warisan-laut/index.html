@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <!-- interactive-widget: the phone keyboard slides over the game instead of squeezing it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+    <title>Warisan Laut</title>
+    <meta name="description" content="Game memancing santai: berlayar, tangkap 24 jenis ikan, dan teruskan warisan keluarga nelayan.">
+    <meta name="theme-color" content="#1c3f78">
+    <link rel="icon" href="fish/badut.svg">
+    <link rel="preload" href="fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <!-- KAPLAY draws the world in the canvas. Text, buttons and menus are normal HTML on top of it. -->
+    <main id="stage">
+      <canvas id="world" aria-label="Laut dan perahu"></canvas>
+      <div id="hud"></div>
+      <div id="toasts" role="status" aria-live="polite"></div>
+      <div id="panels"></div>
+      <noscript>Game ini membutuhkan JavaScript.</noscript>
+    </main>
+  </body>
+</html>

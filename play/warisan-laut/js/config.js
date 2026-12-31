@@ -92,7 +92,7 @@ export const CONFIG = {
   },
 
   // Chances for 1, 2 and 3 stars, before the bait helps. A perfect catch always adds a star.
-  quality: { chances: [0.25, 0.09, 0.02], priceTimes: [1, 1.25, 1.5, 2] },
+  quality: { chances: [0.24, 0.07, 0.015], priceTimes: [1, 1.25, 1.5, 2] },
 
   // The clock only moves while you sail or wait for a bite. After "malam" it stays night.
   secondsPerTime: 100,
