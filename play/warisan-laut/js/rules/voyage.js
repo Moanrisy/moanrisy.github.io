@@ -60,7 +60,6 @@ export function sail(save, target, seconds, config) {
   if (!trip || trip.isAnchored) return events;
 
   const goal = reachableTarget(target, config);
-  const neededBefore = gasToGetHome(trip, config);
   let left = Math.min(upgradeValue(save, "engine", config) * seconds, save.gas);
   // Short steps, so a slow phone cannot make the boat jump through a rock.
   while (left > 0) {
@@ -72,7 +71,7 @@ export function sail(save, target, seconds, config) {
     const moved = moveStep(trip, goal, step, config);
     left -= step;
     save.gas = Math.max(0, save.gas - moved); // pushing against the shore uses no gas
-    if (isLastChance(save, neededBefore, config)) {
+    if (isLastChance(save, target, config)) {
       trip.warnings = 2;
       events.push("last-chance");
       break; // stop here. Sailing on is possible, but then it is the player's own choice
@@ -93,11 +92,11 @@ export function sail(save, target, seconds, config) {
   return events;
 }
 
-function isLastChance(save, neededBefore, config) {
-  if (save.trip.warnings === 2) return false;
-  const needed = gasToGetHome(save.trip, config);
-  const isSailingAway = needed > neededBefore;
-  return isSailingAway && save.gas <= needed + config.gas.lastChance;
+// Check on every move, not only when sailing away: sailing sideways also uses up the spare gas.
+// PULANG steers straight to the harbour, so it never needs to be stopped.
+function isLastChance(save, target, config) {
+  if (target === config.harbour || save.trip.warnings === 2) return false;
+  return save.gas <= gasToGetHome(save.trip, config) + config.gas.lastChance;
 }
 
 // If the finger is on an island or on land, aim for the closest water instead.

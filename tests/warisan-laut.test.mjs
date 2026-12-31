@@ -167,6 +167,33 @@ test("the boat stops at the last safe moment, after an early warning", () => {
     }
   }
 });
+test("whoever goes home at the last chance always gets home, from any direction", () => {
+  const random = seeded(11);
+  let stops = 0;
+  for (let i = 0; i < 1500; i++) {
+    const save = atSea();
+    save.upgrades.engine = i % 4;
+    save.upgrades.tank = 3;
+    Object.assign(save.trip, { x: 20 + random() * 580, y: 60 + random() * 1400 });
+    if (config.islands.some((island) => distance(island, save.trip) < island.radius + 8)) continue;
+    save.gas = voyage.gasToGetHome(save.trip, config) + 15 + random() * 250;
+    // Sail in random directions, at the frame speed of a slow phone, until the boat stops itself.
+    let events = [];
+    for (let turn = 0; turn < 40 && !events.includes("last-chance"); turn++) {
+      const target = { x: random() * 620, y: random() * 1600 };
+      for (let frame = 0; frame < 20 && !events.includes("last-chance"); frame++) {
+        events = voyage.sail(save, target, 1 / 20, config);
+        assert.ok(!events.includes("out-of-gas"));
+      }
+    }
+    if (!events.includes("last-chance")) continue;
+    stops++;
+    while (!voyage.isInHarbour(save.trip, config)) {
+      assert.ok(!voyage.sail(save, config.harbour, 1 / 20, config).includes("out-of-gas"), `lost in case ${i}`);
+    }
+  }
+  assert.ok(stops > 500, String(stops));
+});
 test("you can still sail on after the last chance, and only then get lost", () => {
   const save = atSea();
   assert.ok(!sailTo(save, { x: 310, y: 40 }, 0.1).includes("out-of-gas"));
