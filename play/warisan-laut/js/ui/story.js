@@ -46,11 +46,11 @@ export function openLostStory(save, onNext) {
 }
 
 const LESSONS = {
-  sail: ["icon-anchor", "Berlayar", ["Tahan jarimu di laut. Perahu akan ke sana.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Garis putih di bensin = batas untuk pulang."]],
+  steer: ["icon-anchor", "Berlayar", ["Tahan jarimu di belakang perahu untuk maju. Di kiri belakang = belok kanan. Di kanan belakang = belok kiri.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Garis putih di bensin = batas untuk pulang."]],
   fish: ["icon-hook", "Memancing", ["Tahan LEMPAR, lalu lepas. Makin lama ditahan, makin jauh.", "TURUN dan NAIK menggerakkan kail. Dekatkan ke bayangan ikan!", "Saat tanda seru muncul, cepat tekan SENTAK!"]],
   reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh.", "Ikan tidak pernah keluar? MANTAP! Kamu dapat bonus bintang."]],
   storm: ["icon-hujan", "Badai mengejar!", ["Kemudikan perahumu ke pelabuhan. Ikuti panah Rumah.", "Kalau sedang memancing, tekan Berlayar dulu.", "Angin mendorong perahumu, jadi bensin tidak berkurang."]],
-  whirl: ["icon-anchor", "Pusaran air!", ["Airnya menarik perahumu ke tengah.", "Tahan jarimu ke arah luar sampai kamu lolos."]],
+  whirl: ["icon-anchor", "Pusaran air!", ["Airnya menarik perahumu ke tengah.", "Tahan jarimu di sisi pusaran. Perahu akan menjauh sampai kamu lolos."]],
   ship: ["icon-anchor", "Kapal besar!", ["Kapal itu lewat di jalur merah.", "Keluar dari jalurnya sebelum hitungan habis.", "Kalau sedang memancing, tekan Berlayar dulu."]],
   squid: ["icon-hook", "Ada yang besar di bawah...", ["Cumi raksasa sedang naik!", "Tekan Berlayar sebelum hitungan habis."]],
   leak: ["icon-tank", "Perahu bocor!", ["Tahan TIMBA untuk membuang air.", "Pulanglah. Di pelabuhan, perahu diperbaiki gratis.", "Kamu bisa menekan Pulang sambil menahan TIMBA."]],

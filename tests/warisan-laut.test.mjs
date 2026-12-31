@@ -128,6 +128,26 @@ test("the boat finds its way home around every island, from everywhere", () => {
     assert.ok(1e6 - save.gas <= needed + 8, `the gas bar lied from ${x},${y}: ${1e6 - save.gas} > ${needed}`);
   }
 });
+test("you steer from behind: left behind goes right, right behind goes left, middle goes straight", () => {
+  // For all 8 directions the boat can face. `side` is -1 for behind on the left, 1 for behind on the right.
+  for (let i = 0; i < 8; i++) {
+    for (const side of [-1, 0, 1]) {
+      const save = atSea();
+      const angle = (i * Math.PI) / 4;
+      Object.assign(save.trip, { x: 300, y: 1300, angle });
+      const behind = angle + Math.PI - side * 0.6; // y points down, so angles grow clockwise
+      const finger = { x: 300 + Math.cos(behind) * 40, y: 1300 + Math.sin(behind) * 40 };
+      voyage.sail(save, voyage.pushedFrom(save.trip, finger, config), 0.1, config);
+      const turn = Math.atan2(Math.sin(save.trip.angle - angle), Math.cos(save.trip.angle - angle));
+      assert.ok(Math.abs(turn + side * 0.6) < 0.01, `direction ${i}, side ${side}: turned ${turn}`);
+    }
+  }
+});
+test("a finger on the boat itself goes straight on", () => {
+  const { trip } = atSea();
+  const target = voyage.pushedFrom(trip, { x: trip.x, y: trip.y }, config);
+  assert.ok(Math.abs(target.x - trip.x) < 0.01 && target.y < trip.y - 50);
+});
 test("a finger on an island does not waste gas forever", () => {
   for (const island of config.islands) {
     const save = atSea();

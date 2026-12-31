@@ -128,7 +128,7 @@ function showScreen() {
     showSeaHud(save, seaActions);
     // Coming back in the middle of a danger: the lesson is also a pause, so nobody is surprised.
     if (activeDanger(save)) openLesson(save, activeDanger(save), keep);
-    else showLessonOnce(save.trip.isAnchored ? "fish" : "sail");
+    else showLessonOnce(save.trip.isAnchored ? "fish" : "steer");
   } else {
     showNoHud();
     if (save.screen === "name") openNameForm(save, nameChosen, () => online.openJoin(showScreen));
@@ -480,8 +480,9 @@ function dangerOneFrame(seconds) {
 function sailOneFrame(seconds) {
   view.sailTarget = null;
   if (input.isHolding && input.place) {
-    // The camera moves with the boat, so a finger that stays still keeps pointing ahead.
-    view.sailTarget = { x: input.place.x + view.camera.x, y: input.place.y + view.camera.y };
+    // The camera moves with the boat, so a finger that stays still keeps pushing the same way.
+    const finger = { x: input.place.x + view.camera.x, y: input.place.y + view.camera.y };
+    view.sailTarget = voyage.pushedFrom(save.trip, finger, config);
   } else if (input.arrow) {
     view.isGoingHome = false;
     view.sailTarget = { x: save.trip.x + input.arrow.x * 100, y: save.trip.y + input.arrow.y * 100 };

@@ -5,7 +5,7 @@
 ## Approved by the user
 - Ask for the fisher's name first. First trip has free rod, bait and gas.
 - Home (morning): sell, buy bait/gas/upgrades, collection, achievements, cemetery. **MULAI** button sits on the boat art.
-- Sail from above: hold a finger on the sea, the boat goes there. Gas is only used while moving. The gas bar shows the gas needed to get home.
+- Sail from above: hold a finger behind the boat, and it sails away from it (changed 2027-01-01; before, it sailed to the finger). Gas is only used while moving. The gas bar shows the gas needed to get home.
 - Hints show fishing spots: bubbles, birds, jumping fish; each favours other fish.
 - Drop anchor: the view switches to the side. Cast, tap on a bite, then the green-bar minigame (hold = up, let go = down).
 - Out of gas at sea: the fisher dies and gets a grave (name, days, best fish). Only unsold fish are lost. The child gets a new name and keeps everything else.

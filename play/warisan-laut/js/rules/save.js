@@ -28,7 +28,7 @@ export function newSave(config) {
     graves: [],
     trip: null,
     isMuted: false,
-    hasSeenHelp: { sail: false, fish: false, reel: false, storm: false, whirl: false, ship: false, squid: false, leak: false },
+    hasSeenHelp: { steer: false, fish: false, reel: false, storm: false, whirl: false, ship: false, squid: false, leak: false },
   };
 }
 

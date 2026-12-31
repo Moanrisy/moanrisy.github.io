@@ -97,7 +97,7 @@ async function middleOf(page, selector) {
   return [box.x + box.width / 2, box.y + box.height / 2];
 }
 
-// Holds a finger towards the closest fishing spot until the boat is there.
+// Holds a finger behind the boat, so that it sails to the closest fishing spot.
 async function sailToSpot({ look, touch, lift, page }) {
   for (let i = 0; i < 60; i++) {
     const way = await look((game) => {
@@ -106,10 +106,11 @@ async function sailToSpot({ look, touch, lift, page }) {
       const spot = trip.spots.toSorted((a, b) => far(a) - far(b))[0];
       const box = document.getElementById("world").getBoundingClientRect();
       const scale = box.width / 180;
+      const part = 45 / far(spot); // the finger goes behind the boat, on the other side than the spot
       return {
         distance: far(spot),
-        x: Math.max(20, Math.min(box.width - 20, (spot.x - game.view.camera.x) * scale)) + box.left,
-        y: Math.max(100, Math.min(box.height - 150, (spot.y - game.view.camera.y) * scale)) + box.top,
+        x: (trip.x + (trip.x - spot.x) * part - game.view.camera.x) * scale + box.left,
+        y: (trip.y + (trip.y - spot.y) * part - game.view.camera.y) * scale + box.top,
       };
     });
     if (way.distance < 15) return;
@@ -192,14 +193,14 @@ await Promise.all([
     await player.press(".start");
     await player.press("text=Siap!");
     await look((game) => { game.save.trip.y = 1200; game.save.gas = 400; game.save.upgrades.rod = 2; });
-    await touch(195, 200);
+    await touch(195, 700);
     await waitFor((game) => game.save.trip.warnings === 2); // the boat stops at the last safe moment
     await page.waitForTimeout(600);
     assert.ok(await look((game) => game.save.gas > 100 && !game.view.isMoving));
     await picture("last-chance");
     await lift();
     await look((game) => { game.save.gas = 20; }); // skip the long way
-    await touch(195, 200); // sail on anyway
+    await touch(195, 700); // sail on anyway
     await waitFor((game) => game.save.screen === "lost");
     await lift();
     await picture("lost");
@@ -218,7 +219,7 @@ await Promise.all([
     await player.begin("Dewi", "#badai");
     await player.press(".start");
     await player.press("text=Siap!");
-    await touch(195, 200);
+    await touch(195, 700);
     await page.waitForSelector("text=Badai mengejar!", { timeout: 20000 });
     await lift();
     await picture("lesson");
@@ -228,7 +229,7 @@ await Promise.all([
     const gas = await look((game) => game.save.gas);
     await page.waitForTimeout(3500);
     await picture("chase");
-    await touch(195, 620);
+    await touch(195, 200);
     await waitFor((game) => game.save.screen === "home");
     await lift();
     assert.deepEqual(await look((game) => [game.save.bait.special, game.save.stats.storms, Boolean(game.save.achievements["storm-1"])]), [2, 1, true]);
@@ -285,7 +286,7 @@ await Promise.all([
     await player.begin("Wati");
     await player.press(".start");
     await player.press("text=Siap!");
-    await touch(195, 200);
+    await touch(195, 700);
     await page.waitForTimeout(1500);
     await lift();
     const before = await look((game) => ({ gas: game.save.gas, y: game.save.trip.y }));

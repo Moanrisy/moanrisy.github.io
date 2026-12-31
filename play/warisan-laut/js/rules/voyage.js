@@ -67,6 +67,19 @@ export function isInHarbour(trip, config) {
   return distance(trip, config.harbour) <= config.harbour.radius;
 }
 
+// You steer from behind the boat: it sails away from your finger. A finger behind on the left sends it
+// to the right, behind on the right sends it to the left, and straight behind keeps it going straight.
+// Returns a place far ahead, so the boat keeps sailing for as long as you hold.
+export function pushedFrom(trip, finger, config) {
+  const { deadZone, ahead } = config.steering;
+  const gap = distance(trip, finger);
+  // A finger on the boat itself has no clear direction, so just go on.
+  const direction = gap < deadZone
+    ? { x: Math.cos(trip.angle), y: Math.sin(trip.angle) }
+    : { x: (trip.x - finger.x) / gap, y: (trip.y - finger.y) / gap };
+  return { x: trip.x + direction.x * ahead, y: trip.y + direction.y * ahead };
+}
+
 // Sails towards `target` for one frame. Returns events:
 // "low-gas", "last-chance", "out-of-gas", "saved-by-harbour", "arrived".
 export function sail(save, target, seconds, config) {
@@ -122,7 +135,7 @@ export function isLastChance(save, target, config) {
   return save.gas <= gasToGetHome(save.trip, config) + config.gas.lastChance;
 }
 
-// If the finger is on an island or on land, aim for the closest water instead.
+// If the target is on an island or on land, aim for the closest water instead.
 function reachableTarget(target, config) {
   const goal = keepInSea({ ...target }, config);
   for (const island of config.islands) {

@@ -36,6 +36,12 @@ export const CONFIG = {
 
   boat: { radius: 7, stopDistance: 3 },
 
+  // You hold a finger BEHIND the boat, and it sails away from it.
+  steering: {
+    deadZone: 6, // closer to the middle of the boat than this, it just goes straight on
+    ahead: 100, // how far in front of the boat it aims
+  },
+
   // One unit of gas moves the boat one pixel. 100 units are shown as 1 liter.
   gas: {
     freeEachMorning: 600, // enough to visit the beach and come back

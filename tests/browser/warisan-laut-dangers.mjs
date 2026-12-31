@@ -83,7 +83,7 @@ await Promise.all([
   play("pusaran", async ({ page, begin, touch, lift, press, waitFor, look, picture }) => {
     await begin();
     await picture("far");
-    await touch([[width / 2, 160]]); // straight to it
+    await touch([[width / 2, height - 130]]); // straight to it
     await page.waitForSelector("text=Pusaran air!");
     await lift();
     await press("text=Siap!");
@@ -91,7 +91,7 @@ await Promise.all([
     await picture("inside");
     await page.tap(".action"); // no anchor here
     assert.equal(await look((game) => game.save.trip.isAnchored), false);
-    await touch([[width / 2, height - 130]]);
+    await touch([[width / 2, 160]]);
     await waitFor(isStat("whirls"));
     await lift();
     await look((game) => { const { trip } = game.save; trip.x = trip.danger.x; trip.y = trip.danger.y; });
@@ -108,7 +108,7 @@ await Promise.all([
     await page.waitForTimeout(5800);
     await picture("side");
     await page.tap(".lift");
-    await touch([[width / 2, height - 130]]);
+    await touch([[width / 2, 160]]);
     await page.waitForTimeout(900);
     await picture("above");
     await lift();
@@ -138,7 +138,8 @@ await Promise.all([
   play("bocor", async ({ page, begin, press, waitFor, look, picture, touch, lift, middleOf }) => {
     await begin();
     await look((game) => { game.save.trip.x = 330; }); // exactly in front of the rock
-    await touch([[width / 2 + 3, 170]]);
+    await page.waitForTimeout(1000); // the camera must catch up, because the finger pushes from behind
+    await touch([[width / 2, height - 130]]);
     await page.waitForSelector("text=Perahu bocor!");
     await lift();
     await press("text=Siap!");
