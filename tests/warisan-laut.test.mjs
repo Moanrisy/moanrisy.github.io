@@ -180,6 +180,8 @@ test("names are cleaned", () => {
   assert.equal(home.cleanName("  Pak \n Budi  ", config), "Pak Budi");
   assert.equal(home.cleanName("   ", config), "");
   assert.equal([...home.cleanName("🐟".repeat(50), config)].length, config.longestName);
+  assert.equal(home.cleanName("👨‍👩‍👧 Ayu", config), "👨‍👩‍👧 Ayu");
+  assert.equal(home.cleanName("\u200b\u200b", config), "");
   assert.equal(home.nameFisher(newSave(config), " ", config), false);
 });
 test("the child keeps everything except the unsold fish", () => {
@@ -291,11 +293,13 @@ test("a full box or no bait stops the cast without losing anything", () => {
   save.bait = { basic: 0, shrimp: 0, special: 0 };
   assert.deepEqual(fishing.press(save, fishing.newSession(), config, seeded()), ["no-bait"]);
 });
-test("an empty bait switches to the next one", () => {
+test("an empty bait switches to worms, but never to expensive bait", () => {
   const save = atSea();
   save.bait = { basic: 2, shrimp: 0, special: 1 };
   save.selectedBait = "shrimp";
   assert.equal(fishing.usableBait(save), "basic");
+  save.bait.basic = 0;
+  assert.equal(fishing.usableBait(save), null);
 });
 test("the protected fish is released and rewarded", () => {
   const save = atSea();
@@ -371,5 +375,8 @@ test("damaged saves never crash the game", () => {
     assert.equal(readSave(fakeStorage(text), config).screen, "name");
   }
   assert.equal(readSave(null, config).screen, "name");
+  const kept = [];
+  readSave({ getItem: () => '{"version":99}', setItem: (key, text) => kept.push(key, text) }, config);
+  assert.deepEqual(kept, ["warisan-laut-save-backup", '{"version":99}']); // a save we cannot read is never lost
   assert.equal(writeSave(null, good), false);
 });

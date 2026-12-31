@@ -88,7 +88,7 @@ export function openCemetery(save, whenClosed) {
     save.graves.length === 0
       ? el("p", { class: "empty" }, "Belum ada makam di sini. Semoga lautnya selalu ramah.")
       : el("p", {}, "Mereka yang pergi bersama laut."),
-    ...save.graves.toReversed().map((one) => el("div", { class: "grave" },
+    ...[...save.graves].reverse().map((one) => el("div", { class: "grave" },
       icon("grave"),
       el("div", {},
         el("strong", {}, one.name),

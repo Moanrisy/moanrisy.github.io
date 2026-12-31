@@ -37,6 +37,7 @@ async function play(name, story) {
     lift: () => touchscreen.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }),
     async tap(selector) {
       await page.waitForSelector(selector); // the buttons change one frame after a tap
+      await page.waitForTimeout(selector === ".action" ? 0 : 500);
       const box = await page.locator(selector).boundingBox();
       await player.touch(box.x + box.width / 2, box.y + box.height / 2);
       await player.lift();
@@ -54,9 +55,16 @@ async function play(name, story) {
     async begin(fisherName) {
       await page.goto(GAME_URL);
       await page.fill("input", fisherName);
-      await page.tap("text=Mulai hidup baru");
+      await player.press("text=Mulai hidup baru");
       await page.waitForSelector(".start");
     },
+  };
+
+  // New buttons ignore taps for a moment (see restHud), so tap at the speed of a person.
+  player.press = async (selector) => {
+    await page.waitForSelector(selector);
+    await page.waitForTimeout(500);
+    await page.tap(selector);
   };
 
   try {
@@ -67,6 +75,11 @@ async function play(name, story) {
     if (pictureFolder) await page.screenshot({ path: join(pictureFolder, `${name}-FAILED.png`) });
   }
   await context.close();
+}
+
+async function middleOf(page, selector) {
+  const box = await page.locator(selector).boundingBox();
+  return [box.x + box.width / 2, box.y + box.height / 2];
 }
 
 // Holds a finger towards the closest fishing spot until the boat is there.
@@ -111,12 +124,12 @@ await Promise.all([
     const { page, look, tap, waitFor, picture } = player;
     await player.begin("Pak Budi");
     await picture("home");
-    await page.tap(".start");
-    await page.tap("text=Siap!");
+    await player.press(".start");
+    await player.press("text=Siap!");
     await sailToSpot(player);
     await picture("spot");
     await tap(".action");
-    await page.tap("text=Siap!");
+    await player.press("text=Siap!");
 
     for (let attempt = 0; attempt < 5 && (await look((game) => game.save.hold.length)) === 0; attempt++) {
       await tap(".action");
@@ -129,8 +142,8 @@ await Promise.all([
     }
     await page.waitForSelector(".catch");
     await picture("catch");
-    await page.waitForTimeout(700);
-    await page.touchscreen.tap(195, 800);
+    await page.waitForTimeout(800); // the card ignores very early taps
+    await page.tap(".catch h2"); // a tap on the card itself must work
     await page.waitForSelector(".catch", { state: "detached" });
 
     await tap(".lift");
@@ -138,11 +151,12 @@ await Promise.all([
     await waitFor((game) => game.save.screen === "home");
     await picture("evening");
     const before = await look((game) => game.save.money);
-    await page.tap("text=Ikan");
-    await page.tap("text=Jual semua");
+    await player.press("text=Ikan");
+    await player.press("text=Jual semua");
     assert.ok((await look((game) => game.save.money)) > before);
-    await page.tap("text=TIDUR");
-    assert.equal(await look((game) => game.save.day), 2);
+    await page.touchscreen.tap(...await middleOf(page, ".start"));
+    await page.touchscreen.tap(195 + 85, 330); // a nervous second tap must not start the next trip
+    assert.deepEqual(await look((game) => [game.save.day, game.save.screen]), [2, "home"]);
     await picture("next-day");
   }),
 
@@ -150,28 +164,46 @@ await Promise.all([
     const { page, look, touch, lift, waitFor, picture } = player;
     await player.begin("<b>Joko</b>"); // a strange name must stay plain text
     assert.equal(await page.locator(".who b").count(), 0);
-    await page.tap(".start");
-    await page.tap("text=Siap!");
+    await player.press(".start");
+    await player.press("text=Siap!");
     await look((game) => { game.save.trip.y = 1200; game.save.gas = 20; game.save.upgrades.rod = 2; });
     await touch(195, 200);
     await waitFor((game) => game.save.screen === "lost");
     await lift();
     await picture("lost");
     await page.reload(); // closing the page must not bring the fisher back
-    await page.tap("text=Teruskan warisan");
+    await player.press("text=Teruskan warisan");
     await page.fill("input", "Sari");
-    await page.tap("text=Mulai hidup baru");
+    await player.press("text=Mulai hidup baru");
     const { graves, fisher, upgrades } = await look((game) => game.save);
     assert.deepEqual([graves.length, fisher.name, fisher.generation, upgrades.rod], [1, "Sari", 2, 2]);
-    await page.tap("text=Makam");
+    await player.press("text=Makam");
     await picture("cemetery");
+  }),
+
+  play("keyboard-only", async (player) => {
+    const { page, waitFor } = player;
+    await player.begin("Ayu");
+    await page.waitForTimeout(500);
+    await page.focus(".start");
+    await page.keyboard.press("Enter");
+    await page.focus("text=Siap!");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    await page.keyboard.press(" "); // drop the anchor
+    await page.waitForSelector("text=Memancing");
+    await page.focus("text=Siap!");
+    await page.keyboard.press(" ");
+    await page.waitForTimeout(500);
+    await page.keyboard.press(" "); // cast
+    await waitFor((game) => game.session.phase === "bite");
   }),
 
   play("close-the-page-at-sea", async (player) => {
     const { page, look, touch, lift } = player;
     await player.begin("Wati");
-    await page.tap(".start");
-    await page.tap("text=Siap!");
+    await player.press(".start");
+    await player.press("text=Siap!");
     await touch(195, 200);
     await page.waitForTimeout(1500);
     await lift();

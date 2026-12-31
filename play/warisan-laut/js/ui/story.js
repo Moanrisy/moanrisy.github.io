@@ -2,7 +2,7 @@
 import { CONFIG } from "../config.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { el, fishPicture, icon, rupiah, stars } from "./dom.js";
-import { openPanel } from "./panel.js";
+import { closePanel, openPanel } from "./panel.js";
 
 export function openCatchCard(result, whenClosed) {
   const fish = FISH_BY_ID[result.id];
@@ -14,7 +14,7 @@ export function openCatchCard(result, whenClosed) {
   const treasure = result.treasure && el("p", { class: "treasure" }, icon("chest"),
     result.treasure.kind === "money" ? `Harta! ${rupiah(result.treasure.amount)}` : `Harta! ${result.treasure.amount} Umpan Emas`);
 
-  openPanel({ className: "catch", whenClosed, waitSeconds: CONFIG.fishing.resultDelay },
+  const panel = openPanel({ className: "catch", closeAnywhere: true, whenClosed, waitSeconds: CONFIG.fishing.resultDelay },
     el("div", { class: "rays" }, fishPicture(fish.id)),
     badges.length > 0 && el("div", { class: "badges" }, badges),
     el("h2", {}, fish.name, " ", stars(result.quality)),
@@ -23,8 +23,9 @@ export function openCatchCard(result, whenClosed) {
       ? el("p", { class: "released" }, icon("icon-camera"), "Ikan ini dilindungi. Kamu memotretnya, melepasnya, dan mendapat hadiah dari peneliti!")
       : result.isNew && el("p", {}, fish.fact),
     treasure,
-    el("p", { class: "tap" }, "Tap untuk lanjut"),
+    el("button", { class: "tap" }, "Tap untuk lanjut"),
   );
+  panel.querySelector(".tap").focus({ preventScroll: true }); // so Enter and Space work too
 }
 
 export function openLostStory(save, onNext) {
@@ -49,10 +50,13 @@ const LESSONS = {
 
 export function openLesson(save, id, whenClosed) {
   const [picture, title, lines] = LESSONS[id];
-  save.hasSeenHelp[id] = true;
-  let panel = null;
-  panel = openPanel({ title, picture, whenClosed, className: "lesson" },
+  // Only count it as seen after closing. Otherwise a reload would hide it forever.
+  const understood = () => {
+    save.hasSeenHelp[id] = true;
+    whenClosed();
+  };
+  openPanel({ title, picture, whenClosed: understood, className: "lesson" },
     el("ul", {}, lines.map((text) => el("li", {}, text))),
-    el("button", { class: "big green", onclick: () => panel.parentElement.click() }, "Siap!"),
+    el("button", { class: "big green", onclick: closePanel }, "Siap!"),
   );
 }

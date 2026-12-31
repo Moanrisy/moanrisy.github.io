@@ -13,6 +13,16 @@ const root = document.getElementById("hud");
 const SEASON_NAMES = { kemarau: "Kemarau", hujan: "Musim Hujan" };
 let parts = {};
 
+// When new buttons appear under a finger, a fast second tap would press them by accident.
+// So after a big change, all buttons rest for a moment.
+let readyAt = 0;
+export function restHud() {
+  readyAt = performance.now() + 450;
+}
+for (const name of ["click", "pointerdown"]) {
+  root.addEventListener(name, (event) => { if (performance.now() < readyAt) event.stopPropagation(); }, true);
+}
+
 export function showNoHud() {
   root.replaceChildren();
   parts = {};

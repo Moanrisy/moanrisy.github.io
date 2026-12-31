@@ -3,9 +3,17 @@ import { rollWeather } from "./calendar.js";
 
 // ---------- Family ----------
 
+// Some emoji are made of many characters. The segmenter keeps them in one piece.
+function lettersOf(text) {
+  if (!globalThis.Intl?.Segmenter) return [...text];
+  return Array.from(new Intl.Segmenter("id").segment(text), (part) => part.segment);
+}
+
 export function cleanName(text, config) {
-  const oneLine = String(text ?? "").replace(/[\p{C}\s]+/gu, " ").trim();
-  return [...oneLine].slice(0, config.longestName).join("").trim(); // [...] keeps emoji in one piece
+  // Remove control characters, and the ones that turn the text around for everything after the name.
+  const oneLine = String(text ?? "").replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069\s]+/gu, " ").trim();
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(oneLine)) return ""; // only invisible characters
+  return lettersOf(oneLine).slice(0, config.longestName).join("").trim();
 }
 
 export function nameFisher(save, text, config) {

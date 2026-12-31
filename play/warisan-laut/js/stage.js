@@ -8,8 +8,18 @@ const canvas = document.getElementById("world");
 // Tall phones get a taller game, so there are no empty bars.
 export const SCREEN = {
   width: CONFIG.screenWidth,
-  height: Math.round(Math.min(400, Math.max(300, (CONFIG.screenWidth * window.innerHeight) / window.innerWidth))),
+  height: bestHeight(),
 };
+
+function bestHeight() {
+  const phoneShape = window.innerHeight / Math.max(1, window.innerWidth);
+  return Math.round(Math.min(400, Math.max(300, CONFIG.screenWidth * phoneShape)));
+}
+
+// Full screen or turning the phone can change the shape a lot. KAPLAY cannot change its size later.
+export function hasNewShape() {
+  return Math.abs(bestHeight() - SCREEN.height) > 10;
+}
 
 // How many real screen pixels fit in one game pixel.
 function bestScale() {

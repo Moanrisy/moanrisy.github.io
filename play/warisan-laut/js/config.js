@@ -71,7 +71,7 @@ export const CONFIG = {
     emptySeaRare: 0.25, // and uncommon fish are this much rarer
     biteSeconds: 1.8, // how long you have to react
     treasureChance: 0.15,
-    resultDelay: 0.5, // fast tapping must not close the catch card before you see it
+    resultDelay: 0.7, // fast tapping must not close the catch card before you see it
   },
 
   minigame: {

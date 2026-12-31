@@ -12,17 +12,17 @@ import { unlockAchievements } from "./rules/achievements.js";
 import { timeOfDay } from "./rules/calendar.js";
 import * as fishing from "./rules/fishing.js";
 import * as home from "./rules/home.js";
-import { readSave, writeSave } from "./rules/save.js";
+import { KEY, readSave, writeSave } from "./rules/save.js";
 import { areaAt } from "./rules/sea.js";
 import * as voyage from "./rules/voyage.js";
 import { drawFishing, drawLostAtSea } from "./scenes/fishing.js";
 import { drawHarbour } from "./scenes/harbour.js";
 import { cameraFor, drawSail } from "./scenes/sail.js";
 import { playSound, setEngine, setMusic, setMuted, setRain, setReel } from "./sound.js";
-import { SCREEN, fitStage, startScale } from "./stage.js";
+import { SCREEN, fitStage, hasNewShape, startScale } from "./stage.js";
 import { openAchievements, openBox, openCemetery, openCollection } from "./ui/books.js";
-import { rupiah } from "./ui/dom.js";
-import { showHomeHud, showNoHud, showSeaHud, updateSeaHud } from "./ui/hud.js";
+import { el, rupiah } from "./ui/dom.js";
+import { restHud, showHomeHud, showNoHud, showSeaHud, updateSeaHud } from "./ui/hud.js";
 import { openNameForm } from "./ui/name-form.js";
 import { closePanel, closeWithKey, isPanelOpen, openPanel } from "./ui/panel.js";
 import { openShop } from "./ui/shop.js";
@@ -46,12 +46,23 @@ function newView() {
   return { camera: { x: 0, y: 0 }, isMoving: false, isGoingHome: false, sailTarget: null, areaName: "", secondsToSave: 0 };
 }
 
+let isPlayedElsewhere = false;
+
 function keep() {
-  writeSave(storage, save);
+  if (!isPlayedElsewhere) writeSave(storage, save);
 }
 // Phones can close a page without warning, so save when it is hidden.
-document.addEventListener("visibilitychange", keep);
+document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 window.addEventListener("pagehide", keep);
+
+// This event only comes when ANOTHER tab saves. Two tabs would write over each other, so this one stops.
+window.addEventListener("storage", (event) => {
+  if (event.key !== KEY || isPlayedElsewhere) return;
+  isPlayedElsewhere = true;
+  openPanel({ title: "Terbuka di tab lain", canClose: false },
+    el("p", {}, "Game ini sedang dimainkan di tab lain."),
+    el("button", { class: "big green", onclick: () => window.location.reload() }, "Main di sini"));
+});
 
 // ---------- Screen ----------
 
@@ -67,13 +78,24 @@ const k = kaplay({
   global: false,
   debug: false,
 });
+document.getElementById("world").tabIndex = -1; // or the Tab key gets stuck on the canvas
 fitStage(); // KAPLAY sets its own size on the canvas, so set ours again
 loadArt(k);
+
+// Load again to fit a new shape. Everything is saved, but only do it when it interrupts nothing.
+window.addEventListener("resize", () => {
+  const isTyping = document.querySelector("input")?.value || document.activeElement?.tagName === "INPUT";
+  const isQuiet = (save.screen === "name" && !isTyping) || (save.screen === "home" && !isPanelOpen());
+  if (!isQuiet || !hasNewShape()) return;
+  keep();
+  window.location.reload();
+});
 
 // ---------- Moving between screens ----------
 
 function showScreen() {
   letGo();
+  restHud();
   closePanelQuietly();
   clearToasts();
   Object.assign(view, { isMoving: false, isGoingHome: false, sailTarget: null, areaName: "" });
@@ -139,6 +161,8 @@ const homeActions = {
     const weather = save.weather === "hujan" ? "Pagi ini hujan." : "Pagi yang cerah!";
     toast(`Hari ${save.day}. ${weather}`, { picture: `icon-${save.weather}` });
     checkAchievements();
+    refreshHome();
+    keep();
   },
   box: openMenu(() => openBox(save, sell, refreshHome)),
   shop: openMenu(() => openShop(save, { bought, closed: refreshHome })),
@@ -182,6 +206,7 @@ const seaActions = {
   },
   liftAnchor() {
     voyage.liftAnchor(save);
+    restHud();
     game.session = fishing.newSession();
     playSound("anchor");
     keep();
@@ -190,9 +215,9 @@ const seaActions = {
     const ids = Object.keys(save.bait);
     const now = ids.indexOf(fishing.usableBait(save));
     // Look at the other baits in order, and take the first one we still have.
-    for (let step = 1; step < ids.length; step++) {
+    for (let step = 1; step <= ids.length; step++) {
       const id = ids[(now + step) % ids.length];
-      if (save.bait[id] === 0) continue;
+      if (save.bait[id] === 0 || id === ids[now]) continue;
       save.selectedBait = id;
       playSound("button");
       return;
@@ -225,6 +250,7 @@ function mainPress() {
   }
   voyage.dropAnchor(save);
   Object.assign(view, { isGoingHome: false, isMoving: false, sailTarget: null });
+  restHud();
   letGo(); // the finger that dropped the anchor must not start fishing
   playSound("anchor");
   if (!voyage.currentSpot(save, config)) toast("Di sini sepi. Cari tanda ikan!", { picture: "icon-fish" });
@@ -236,9 +262,10 @@ listenForPresses(document.getElementById("world"), () => {
   if (save.screen === "sea" && save.trip.isAnchored) mainPress();
   view.isGoingHome = false; // steering yourself always wins
 });
-listenForKeys((key) => {
-  if (key === "Escape") closeWithKey();
+listenForKeys(() => save.screen === "sea" && !isPanelOpen(), (key) => {
+  if (key === "Escape") return closeWithKey();
   if (key === " ") mainPress();
+  return false;
 });
 
 // ---------- Reactions ----------
@@ -247,7 +274,7 @@ const MESSAGES = {
   "missed": ["Terlambat! Umpannya dimakan.", { kind: "bad" }],
   "escaped": ["Yah, ikannya lepas!", { kind: "bad" }],
   "box-full": ["Kotak ikan penuh. Ayo pulang!", { picture: "icon-box" }],
-  "no-bait": ["Umpan habis. Ayo pulang!", { picture: "icon-bait-basic" }],
+  "no-bait": ["Cacing habis. Ganti umpan, atau pulang.", { picture: "icon-bait-basic" }],
   "treasure": ["Peti harta didapat!", { picture: "chest", kind: "good" }],
   "low-gas": ["Bensin tinggal cukup untuk pulang!", { picture: "icon-gas", kind: "bad", seconds: 4 }],
 };

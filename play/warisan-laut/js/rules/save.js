@@ -4,7 +4,7 @@ import { ACHIEVEMENTS } from "../data/achievements.js";
 import { SIGNS } from "./sea.js";
 import { cleanName } from "./home.js";
 
-const KEY = "warisan-laut-save";
+export const KEY = "warisan-laut-save";
 const SCREENS = ["name", "home", "sea", "lost"];
 
 export function newSave(config) {
@@ -41,11 +41,17 @@ export function writeSave(storage, save) {
 }
 
 export function readSave(storage, config) {
+  let text = null;
   try {
-    return repairSave(JSON.parse(storage.getItem(KEY)), config);
-  } catch {
-    return newSave(config); // blocked, empty or damaged
-  }
+    text = storage.getItem(KEY);
+    const old = JSON.parse(text);
+    if (old?.version === 1) return repairSave(old, config);
+  } catch { /* blocked or damaged */ }
+  // We cannot read it, and the new game will soon write over it. Keep a copy, so it is never lost.
+  try {
+    if (text) storage.setItem(`${KEY}-backup`, text);
+  } catch { /* no space: nothing more we can do */ }
+  return newSave(config);
 }
 
 // Never trust a save file completely: it can be old, edited or half broken.

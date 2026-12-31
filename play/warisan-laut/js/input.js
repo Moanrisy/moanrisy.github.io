@@ -28,6 +28,8 @@ export function listenForPresses(area, onPress) {
     update();
     onPress();
   });
+  // Enter and screen readers send a click without a finger (detail is 0).
+  area.addEventListener("click", (event) => { if (event.detail === 0) onPress(); });
 }
 
 window.addEventListener("pointermove", (event) => {
@@ -40,22 +42,24 @@ for (const name of ["pointerup", "pointercancel"]) {
   });
 }
 
-// The space bar works like the big button. `onKey` tells what to do for a new press.
-export function listenForKeys(onKey) {
+// The space bar works like the big button. `onKey` tells what to do for a new press,
+// and returns true if it used the key. `isPlaying` says if we are at sea, without an open menu.
+export function listenForKeys(isPlaying, onKey) {
   window.addEventListener("keydown", (event) => {
     if (event.target.tagName === "INPUT" || event.repeat) return;
     if (event.key === " ") {
-      // A focused button would also be "clicked" by the space bar. One press must do one thing.
-      if (event.target.tagName === "BUTTON" && event.target.closest("#panels")) return;
+      // Menus use the space bar in the normal way: it presses the button that has the focus.
+      if (!isPlaying()) return;
       event.preventDefault();
       isKeyHeld = true;
       update();
     }
-    onKey(event.key);
+    // The website closes the game with Escape. If we already used the key, it must not hear it too.
+    if (onKey(event.key)) event.stopImmediatePropagation();
   });
   window.addEventListener("keyup", (event) => {
     if (event.key !== " ") return;
-    if (event.target.closest?.("#hud")) event.preventDefault();
+    if (isPlaying()) event.preventDefault(); // or the browser would also press the focused button
     isKeyHeld = false;
     update();
   });

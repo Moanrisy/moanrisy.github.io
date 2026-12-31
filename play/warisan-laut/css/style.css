@@ -125,7 +125,7 @@ button:disabled { opacity: .5; cursor: default; }
 @keyframes drop { from { transform: translateY(calc(var(--u) * -8)); opacity: 0; } }
 
 /* While a window is open, messages go to the bottom, so they never cover its title. */
-#stage:has(.shade) #toasts { inset: auto calc(var(--u) * 8) calc(var(--u) * 8 + env(safe-area-inset-bottom)); }
+.has-panel #toasts { inset: auto calc(var(--u) * 8) calc(var(--u) * 8 + env(safe-area-inset-bottom)); }
 
 /* ---------- Panels ---------- */
 .shade { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: calc(var(--u) * 14) calc(var(--u) * 6); background: rgb(42 31 61 / .55); }
@@ -187,7 +187,7 @@ dd { margin: 0; text-align: right; }
 .grave .fish { width: calc(var(--u) * 34); }
 
 /* The name form stays high, because the phone keyboard covers the lower half. */
-.shade:has(.name-form) { align-items: start; background: none; padding-top: calc(var(--u) * 20); }
+.name-form-shade { align-items: start; background: none; padding-top: calc(var(--u) * 20); }
 .name-form, .lost, .catch { text-align: center; }
 .logo { margin: calc(var(--u) * 2) 0; font-size: calc(var(--u) * 30.5); line-height: .9; font-weight: 400; color: #2563a0; text-shadow: calc(var(--u) * 1) calc(var(--u) * 1) 0 #8fe3e8; }
 .portrait { width: calc(var(--u) * 32); height: calc(var(--u) * 32); }
@@ -203,7 +203,7 @@ input {
 .badge.perfect { background: #f59ab5; }
 .catch h2 { margin-top: calc(var(--u) * 4); font-size: calc(var(--u) * 16.5); }
 .treasure, .released { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
-.tap { color: #6b4a3a; font-size: calc(var(--u) * 8.9); }
+.tap { width: 100%; min-height: calc(var(--u) * 16); color: #6b4a3a; font-size: calc(var(--u) * 8.9); }
 .lesson ul { margin: calc(var(--u) * 3) 0; padding-left: calc(var(--u) * 10); }
 .lesson li { margin: calc(var(--u) * 3) 0; }
 

@@ -1,6 +1,6 @@
 // Fishing from the side: cast, wait, bite, minigame, result.
 //
-//   ready -> waiting -> bite -> reeling -> result -> ready
+//   ready -> waiting -> bite -> reeling -> result (main.js shows the catch, then starts a new session)
 //                         \-> ready (too slow, the bait is gone)
 import { FISH, FISH_BY_ID } from "../data/fish.js";
 import { seasonOf, timeOfDay } from "./calendar.js";
@@ -56,10 +56,10 @@ function pickFish(save, baitId, config, random) {
 
 // ---------- Casting ----------
 
-// If the chosen bait is empty, use the next one that is not.
+// If the chosen bait is empty, use free worms. Never use expensive bait without asking.
 export function usableBait(save) {
   if (save.bait[save.selectedBait] > 0) return save.selectedBait;
-  return Object.keys(save.bait).find((id) => save.bait[id] > 0) ?? null;
+  return save.bait.basic > 0 ? "basic" : null;
 }
 
 export function isBoxFull(save, config) {
@@ -70,11 +70,6 @@ export function isBoxFull(save, config) {
 export function press(save, session, config, random) {
   if (session.phase === "ready") return cast(save, session, config, random);
   if (session.phase === "bite") return hook(save, session, config, random);
-  if (session.phase === "result" && session.seconds >= config.fishing.resultDelay) {
-    session.result = null;
-    goTo(session, "ready");
-    return ["closed"];
-  }
   return []; // tapping too early while waiting does nothing, on purpose
 }
 
@@ -83,7 +78,6 @@ function cast(save, session, config, random) {
   const bait = usableBait(save);
   if (!bait) return ["no-bait"];
   save.bait[bait] -= 1;
-  save.selectedBait = bait;
   session.bait = bait;
 
   const [shortest, longest] = config.fishing.wait;
