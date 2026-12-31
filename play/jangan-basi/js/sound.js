@@ -23,6 +23,7 @@ function wakeAudio() {
   } catch { /* no audio on this device: play silently */ }
 }
 window.addEventListener("pointerup", wakeAudio);
+window.addEventListener("touchend", wakeAudio); // for iPhones that do not accept "pointerup"
 window.addEventListener("keydown", wakeAudio);
 
 export function playSound(event) {

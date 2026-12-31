@@ -16,14 +16,19 @@ import { loadBest, saveBest, betterScore } from "./storage.js";
 
 // Tall phones get a taller game, so there are no empty bars. The limits keep it fair:
 // nobody sees much further ahead than anybody else.
-const phoneShape = window.innerHeight / window.innerWidth;
-const screenHeight = Math.round(Math.min(400, Math.max(300, CONFIG.screenWidth * phoneShape)));
-const config = { ...CONFIG, screenHeight };
+function bestScreenHeight() {
+  const phoneShape = window.innerHeight / window.innerWidth;
+  return Math.round(Math.min(400, Math.max(300, CONFIG.screenWidth * phoneShape)));
+}
+const config = { ...CONFIG, screenHeight: bestScreenHeight() };
 
 const k = kaplay({
   width: config.screenWidth,
   height: config.screenHeight,
   letterbox: true,
+  // Draw at the real size of the screen and smooth the edges. Otherwise curves look jagged.
+  scale: Math.min(window.innerWidth / config.screenWidth, window.innerHeight / config.screenHeight),
+  texFilter: "linear",
   background: "#79c267",
   pixelDensity: Math.min(window.devicePixelRatio || 1, 3), // sharp on phones, without too much work
   global: false,
@@ -61,6 +66,14 @@ function restart() {
   game.state = newGame(config, Math.random);
   view = freshView(view.best); // kept here too, in case the browser blocks storage
 }
+
+// Opening fullscreen or turning the phone changes the screen's shape.
+// KAPLAY cannot change its size later, so we load again, but never during a game.
+window.addEventListener("resize", () => {
+  const { state } = game;
+  const isWaiting = state.day === 1 && state.phase === "deliver" && !state.started;
+  if (isWaiting && Math.abs(bestScreenHeight() - config.screenHeight) > 10) window.location.reload();
+});
 
 // ---------- Input ----------
 

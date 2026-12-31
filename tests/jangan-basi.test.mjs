@@ -133,6 +133,13 @@ test("delivery, pickup, then a new day, without stopping", () => {
   assert.equal(s.totalPortions, 500); // ompreng are not counted as portions
   assert.equal(s.served.length, 0);
 });
+test("rows keep counting across phases, so trees and chickens stay in place", () => {
+  const s = newGame(CONFIG, Math.random);
+  assert.equal(s.rowsBefore, 0);
+  const lastRow = s.rows.length - 1;
+  playPhase(s);
+  assert.equal(s.rowsBefore, lastRow);
+});
 test("pickup only visits schools that received food", () => {
   const s = newGame(CONFIG, Math.random);
   s.served = [{ side: "left", portions: 100 }, { side: "right", portions: 50 }];

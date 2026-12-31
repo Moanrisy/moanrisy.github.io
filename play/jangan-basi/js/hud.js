@@ -38,9 +38,9 @@ function drawBanner(k, state, config, view) {
     write(k, "Mampir ke sekolah,", middle, 118, 10);
     write(k, "hindari lubang & ayam", middle, 132, 10);
   } else if (!isFirstScreen) {
-    panel(k, config, 56, 44);
-    write(k, state.phase === "pickup" ? "Ambil ompreng!" : `Hari ${state.day}`, middle, 71, 17, "center", "#ffd166");
-    write(k, state.phase === "pickup" ? "Awas lalat!" : "Antar makanan!", middle, 88, 10);
+    panel(k, config, 41, 32); // slim, so it hides as little road as possible
+    write(k, state.phase === "pickup" ? "Ambil ompreng!" : `Hari ${state.day}`, middle, 52, 14, "center", "#ffd166");
+    write(k, state.phase === "pickup" ? "Awas lalat!" : "Antar makanan!", middle, 66, 9);
   }
 }
 

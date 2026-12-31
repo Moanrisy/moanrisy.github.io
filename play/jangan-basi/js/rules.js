@@ -10,6 +10,7 @@ export function newGame(config, random) {
     phase: "deliver", // "deliver" or "pickup"
     rows: [],
     previousRows: [], // the last phase's road, so it stays visible behind the car
+    rowsBefore: 0, // rows driven in earlier phases
     rowIndex: 0,
     side: "left",
     started: false, // the chaser waits until the first tap of each phase
@@ -31,6 +32,7 @@ export function startPhase(state, phase, config, random) {
   if (phase === "deliver") state.served = [];
 
   state.phase = phase;
+  state.rowsBefore += Math.max(0, state.rows.length - 1);
   state.previousRows = state.rows;
   state.rows = makeRows(schools, state.day, config, random);
   state.target = schools.reduce((sum, school) => sum + school.portions, 0);

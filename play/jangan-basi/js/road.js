@@ -40,11 +40,10 @@ export function drawRoad(k, state, config, cameraRow) {
 }
 
 // Row 0 is the last row of the phase before, so rows at or below 0 come from the old road.
-// `number` never changes for a row, so its tree or chicken does not change either.
+// `number` keeps counting across phases, so a row's tree or chicken never changes.
 function findRow(state, i) {
-  if (i > 0) return { row: state.rows[i], number: i };
-  const number = state.previousRows.length - 1 + i;
-  return { row: state.previousRows[number], number };
+  const row = i > 0 ? state.rows[i] : state.previousRows[state.previousRows.length - 1 + i];
+  return { row, number: state.rowsBefore + i };
 }
 
 function drawRoadside(k, config, paint, row, number, y) {
