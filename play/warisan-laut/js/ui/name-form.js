@@ -24,7 +24,7 @@ export function openNameForm(save, onName) {
     },
   }, field, message, el("button", { class: "big green", type: "submit" }, parent ? "Lanjutkan" : "Mulai"));
 
-  openPanel({ className: "name-form", canClose: false },
+  const panel = openPanel({ className: "name-form", canClose: false },
     el("h1", { class: "logo" }, "Warisan", el("br"), "Laut"),
     icon("icon-person", "portrait"),
     parent
@@ -32,4 +32,7 @@ export function openNameForm(save, onName) {
       : el("p", {}, "Siapa nama nelayan kita?"),
     form,
   );
+  // Make room for the phone keyboard. It never changes back: if the button moved while
+  // the keyboard closes, a tap on it would miss.
+  field.addEventListener("focus", () => panel.classList.add("typing"));
 }

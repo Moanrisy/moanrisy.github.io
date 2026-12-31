@@ -21,6 +21,11 @@ My games and apps, on a site that works like a console home screen.
 To host a game here, copy its finished build to `play/<id>/` and set `play` to `/play/<id>/`.
 Build without source maps if the code is private. For Nesu Karo Bubble: `npx vite build --sourcemap false`.
 
+## Test Warisan Laut in a real browser
+
+The rules are tested with the other checks above. `tests/browser/warisan-laut.mjs` plays the game in Chrome,
+at phone size and with real touches. The first lines of that file explain how to run it.
+
 ## Run it locally
 
 Any static server works, for example `python -m http.server 4545`, then open http://localhost:4545.

@@ -187,7 +187,7 @@ dd { margin: 0; text-align: right; }
 .grave .pixel { width: calc(var(--u) * 26); height: calc(var(--u) * 30); }
 .grave .fish { width: calc(var(--u) * 34); }
 /* A small phone with an open keyboard: keep the name and the button visible. */
-.name-form:focus-within .portrait, .name-form:focus-within .error:empty { display: none; }
+.name-form.typing .portrait, .name-form.typing .error:empty { display: none; }
 
 /* The name form stays high, because the phone keyboard covers the lower half. */
 .name-form-shade { align-items: start; background: none; padding-top: calc(var(--u) * 20); }
