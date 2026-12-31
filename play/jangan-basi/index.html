@@ -12,8 +12,32 @@
         touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       canvas { display: block; outline: none; touch-action: none; }
     </style>
+    <link rel="stylesheet" href="menu.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='8' width='26' height='17' rx='4' fill='%23ffffff' stroke='%2322223b' stroke-width='3'/><circle cx='10' cy='25' r='4' fill='%2322223b'/><circle cx='22' cy='25' r='4' fill='%2322223b'/></svg>">
     <script type="module" src="js/main.js"></script>
   </head>
-  <body></body>
+  <body>
+    <!-- Buttons on the title and game-over screens. js/menu.js shows and hides them. -->
+    <div id="menu" hidden>
+      <button id="open-board" type="button">Papan skor</button>
+      <button id="toggle-sound" type="button"></button>
+    </div>
+
+    <div id="board" role="dialog" aria-modal="true" aria-labelledby="board-title" hidden>
+      <div class="card">
+        <h1 id="board-title">Papan skor</h1>
+        <form id="save-score" hidden>
+          <label for="player-name">Skormu <b id="my-score"></b> porsi. Siapa namamu?</label>
+          <div class="row">
+            <input id="player-name" type="text" minlength="2" maxlength="12" required autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+            <button type="submit">Simpan</button>
+          </div>
+          <small>Nama ini bisa dilihat semua orang. Pakai nama panggilan saja.</small>
+        </form>
+        <p id="board-message" role="status"></p>
+        <ol id="scores"></ol>
+        <button id="close-board" type="button">Tutup</button>
+      </div>
+    </div>
+  </body>
 </html>

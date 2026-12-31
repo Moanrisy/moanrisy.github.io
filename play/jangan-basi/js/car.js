@@ -1,5 +1,6 @@
 // Draws the delivery van, seen from above. Its front points up the screen.
 import { rowToY } from "./road.js";
+import { moveVan } from "./lose-scene.js";
 
 const COLOR = {
   ink: "#22223b", body: "#ffffff", shade: "#d5dcec", stripe: "#2d9d4b", glass: "#6ec6f5",
@@ -53,6 +54,7 @@ export function drawBox(k, { pos, width, height, radius, color, outline }) {
 // `view.fromX` is where the van was before the last tap.
 export function drawCar(k, state, config, view) {
   const pose = findPose(k, state, config, view);
+  if (pose.scaleX <= 0.05) return; // deep in a hole, or eaten
   const crashed = state.lost === "crash";
   const caught = state.lost === "caught";
   const lightsOn = !crashed && (view.weather === "fog" || view.weather === "storm");
@@ -79,13 +81,14 @@ export function drawCar(k, state, config, view) {
   drawEyes(k, state, view);
   k.popTransform();
 
-  if (crashed) drawDizzy(k, pose, view.secondsSinceLoss);
+  const isInHole = view.loseReason === "hole" || view.loseReason === "mud";
+  if (crashed && !isInHole) drawDizzy(k, pose, view.secondsSinceLoss);
 }
 
 // ---------- Movement ----------
 
 // Where the van is and how it is bent. This only changes the look, never the rules.
-function findPose(k, state, config, view) {
+export function findPose(k, state, config, view) {
   // 0 = the hop just started, 1 = the van has arrived.
   const progress = Math.min(view.secondsSinceTap / config.hopSeconds, 1);
   const targetX = config.laneX[state.side];
@@ -102,7 +105,7 @@ function findPose(k, state, config, view) {
     const time = view.secondsSinceLoss;
     angle = CRASH_ANGLE + Math.sin(time * 22) * Math.exp(-time * 5) * 18;
   }
-  return {
+  const pose = {
     x: view.fromX + (targetX - view.fromX) * progress,
     y: rowToY(state.rowIndex, view.cameraRow, config),
     lift: inAir * LIFT,
@@ -110,6 +113,8 @@ function findPose(k, state, config, view) {
     scaleX: 1 - inAir * STRETCH * 0.5 + wobble + engine,
     scaleY: 1 + inAir * STRETCH - wobble - engine,
   };
+  if (view.loseReason) moveVan(pose, view.loseReason, view.secondsSinceLoss);
+  return pose;
 }
 
 // ---------- The van ----------

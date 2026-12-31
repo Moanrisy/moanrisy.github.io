@@ -1,5 +1,6 @@
 // Draws the danger behind the car: the basi cloud while delivering, flies while picking up.
 import { drawOval } from "./car.js";
+import { cloudLunge } from "./lose-scene.js";
 
 const COLOR = {
   ink: "#22223b", white: "#ffffff", red: "#e63946", tongue: "#ff7b89", cheek: "#e8a33d",
@@ -26,7 +27,7 @@ export function drawChaser(k, state, config, view) {
   const farthestY = config.screenHeight - 16;
   const nearestY = carY + 14;
   const share = Math.max(0, view.gap / config.chaser.maxGap);
-  const y = nearestY + (farthestY - nearestY) * share;
+  const y = nearestY + (farthestY - nearestY) * share - cloudLunge(view);
 
   // 0 = far away and calm, 1 = almost touching the car.
   const excitement = Math.min(1, Math.max(0, 1 - share));

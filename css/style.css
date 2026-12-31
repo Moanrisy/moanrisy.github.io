@@ -33,6 +33,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toggles { display: flex; border-left: var(--line) solid var(--ink); }
 .toggles button { min-width: 60px; }
 .toggles button:last-child { border-right: 0 !important; }
+/* The flag of the language the button switches to. SVG, because Windows has no flag emoji. */
+#lang { display: flex; justify-content: center; align-items: center; gap: 9px; }
+#lang:not(:empty)::before { content: ""; width: 27px; height: 18px; outline: 2px solid var(--ink); background: center / 100% 100% no-repeat; }
+:root[lang="en"] #lang::before { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'><path fill='%23fff' d='M0 0h3v2H0z'/><path fill='%23ce1126' d='M0 0h3v1H0z'/></svg>"); }
+:root[lang="id"] #lang::before { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40' preserveAspectRatio='none'><path fill='%23012169' d='M0 0h60v40H0z'/><path stroke='%23fff' stroke-width='8' d='M0 0l60 40M60 0L0 40'/><path stroke='%23c8102e' stroke-width='3' d='M0 0l60 40M60 0L0 40'/><path stroke='%23fff' stroke-width='13' d='M30 0v40M0 20h60'/><path stroke='%23c8102e' stroke-width='8' d='M30 0v40M0 20h60'/></svg>"); }
 #sound { font-size: 24px; }
 #sound.on { background: #7ee081; }
 

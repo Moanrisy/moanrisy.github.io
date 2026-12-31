@@ -1,6 +1,7 @@
 // Remembers the best score on this device.
 // Some browsers block storage (private mode, for example). Then we play on without saving.
 const KEY = "jangan-basi-best";
+const SETTINGS_KEY = "jangan-basi-settings";
 
 export function loadBest(storage) {
   try {
@@ -13,6 +14,21 @@ export function loadBest(storage) {
 export function saveBest(storage, best) {
   try {
     storage.setItem(KEY, JSON.stringify(best));
+  } catch { /* blocked: the game still works */ }
+}
+
+// The player's last name and whether sound is on.
+export function loadSettings(storage) {
+  try {
+    const { name, isSoundOn } = JSON.parse(storage.getItem(SETTINGS_KEY));
+    return { name: typeof name === "string" ? name : "", isSoundOn: isSoundOn !== false };
+  } catch { /* blocked, empty or damaged */ }
+  return { name: "", isSoundOn: true };
+}
+
+export function saveSettings(storage, settings) {
+  try {
+    storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch { /* blocked: the game still works */ }
 }
 

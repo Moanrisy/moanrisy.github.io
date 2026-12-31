@@ -34,7 +34,8 @@ const remember = (key, value) => { try { localStorage.setItem(key, value); } cat
 
 let projects = [];
 let failed = false;
-let lang = recall("lang") === "id" ? "id" : "en";
+// Indonesian first. English only for visitors who chose it with the EN button.
+let lang = recall("lang") === "en" ? "en" : "id";
 let now = { section: "games", id: null, playing: false };
 const lastIn = {};
 sound.on = recall("sound") === "on";
