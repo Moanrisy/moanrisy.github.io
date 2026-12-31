@@ -366,5 +366,6 @@ k.onDraw(() => {
   else drawSail(k, save, config, SCREEN, time, view);
 });
 
+document.getElementById("loading").remove();
 setMuted(save.isMuted);
 showScreen();

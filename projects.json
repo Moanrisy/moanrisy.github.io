@@ -1,5 +1,27 @@
 [
   {
+    "id": "warisan-laut",
+    "section": "games",
+    "title": "Warisan Laut",
+    "color": "#7fd0e6",
+    "cover": "covers/warisan-laut.webp",
+    "pitch": {
+      "en": "Sail out, catch 24 kinds of fish, and get home before the gas runs out. If you don't, your child takes over the boat.",
+      "id": "Berlayar, tangkap 24 jenis ikan, dan pulang sebelum bensin habis. Kalau tidak, anakmu yang meneruskan perahunya."
+    },
+    "facts": [
+      { "en": "Touch", "id": "Layar sentuh" },
+      { "en": "Mouse", "id": "Mouse" },
+      { "en": "Saves by itself", "id": "Tersimpan otomatis" }
+    ],
+    "credit": {
+      "text": { "en": "Inspired by Stardew Valley by ConcernedApe", "id": "Terinspirasi dari Stardew Valley karya ConcernedApe" },
+      "url": "https://www.stardewvalley.net/"
+    },
+    "play": "/play/warisan-laut/",
+    "links": []
+  },
+  {
     "id": "jangan-basi",
     "section": "games",
     "title": "Jangan Basi!",

@@ -1,4 +1,5 @@
 // Windows that tell you something happened: a catch, a lost fisher, or a short lesson.
+import { CONFIG } from "../config.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { el, fishPicture, icon, rupiah, stars } from "./dom.js";
 import { openPanel } from "./panel.js";
@@ -13,7 +14,7 @@ export function openCatchCard(result, whenClosed) {
   const treasure = result.treasure && el("p", { class: "treasure" }, icon("chest"),
     result.treasure.kind === "money" ? `Harta! ${rupiah(result.treasure.amount)}` : `Harta! ${result.treasure.amount} Umpan Emas`);
 
-  openPanel({ className: "catch", whenClosed },
+  openPanel({ className: "catch", whenClosed, waitSeconds: CONFIG.fishing.resultDelay },
     el("div", { class: "rays" }, fishPicture(fish.id)),
     badges.length > 0 && el("div", { class: "badges" }, badges),
     el("h2", {}, fish.name, " ", stars(result.quality)),

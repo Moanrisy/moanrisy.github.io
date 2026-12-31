@@ -10,10 +10,18 @@
     <link rel="icon" href="fish/badut.svg">
     <link rel="preload" href="fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <script type="module" src="js/main.js"></script>
   </head>
   <body>
     <!-- KAPLAY draws the world in the canvas. Text, buttons and menus are normal HTML on top of it. -->
+    <p id="loading">Memuat...</p>
+    <script>
+      // If a file is lost on a bad connection, say so. Otherwise the page would just stay empty.
+      window.addEventListener("error", (event) => {
+        const isPicture = event.target.tagName === "IMG" || event.target.tagName === "LINK";
+        const loading = document.getElementById("loading");
+        if (loading && !isPicture) loading.textContent = "Gagal memuat. Periksa internetmu, lalu muat ulang halaman ini.";
+      }, true); // true: files that fail to load do not "bubble", so we must listen earlier
+    </script>
     <main id="stage">
       <canvas id="world" aria-label="Laut dan perahu"></canvas>
       <div id="hud"></div>
@@ -21,5 +29,6 @@
       <div id="panels"></div>
       <noscript>Game ini membutuhkan JavaScript.</noscript>
     </main>
+    <script type="module" src="js/main.js"></script>
   </body>
 </html>

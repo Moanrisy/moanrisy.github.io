@@ -27,6 +27,7 @@ html, body {
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 body { display: grid; place-items: center; }
+#loading { position: absolute; max-width: 280px; color: var(--cream); text-align: center; font: 22px "Jersey 10", ui-monospace, monospace; }
 #stage {
   position: relative; overflow: hidden; color: var(--ink);
   font: 400 calc(var(--u) * 10.2) / 1.1 "Jersey 10", ui-monospace, monospace;
