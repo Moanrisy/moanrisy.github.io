@@ -16,7 +16,7 @@ test("Indonesian and English bad words are blocked", () => {
   for (const name of [
     "kontol", "Memek", "anjing", "ngentot", "BANGSAT", "goblok", "tolol", "jancok", "asu", "babi", "tai", "bajingan",
     "pepek", "lonte", "kntl", "ajg", "bgst", "fuck", "FUCKER", "shit", "shithead", "bitch", "asshole", "dick", "pussy",
-    "nigger", "nigga", "faggot", "cunt", "porn", "nazi", "hitler",
+    "nigger", "nigga", "faggot", "cunt", "porn", "nazi", "hitler", "TesClaude",
   ]) assert.equal(checkName(name), "blocked", name);
 });
 test("common tricks do not get around the filter", () => {

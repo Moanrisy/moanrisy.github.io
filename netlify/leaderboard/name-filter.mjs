@@ -4,12 +4,14 @@
 // and publish. The filter also runs when the board is read, so old names disappear too.
 
 // Blocked everywhere, even inside a longer name. Only put words here that never appear in normal names.
+// "tesclaude" is not a bad word: it was the name used to test the board, and this hides it.
 const BLOCKED_ANYWHERE = `
   kontol kontl memek ngentot entot ngewe jembut bangsat anjing bajingan keparat pelacur lonte pepek jancok jancuk
   dancok diancuk cukimai pukimak pantek bokep colmek goblok goblog tolol brengsek bencong perkosa sundal telaso toket
   kampang ngaceng
   fuck bitch cunt nigger nigga faggot whore pussy penis vagina porn hentai asshole bastard motherf dildo blowjob
   handjob hitler slut wanker rapist pedophil paedophil
+  tesclaude
 `;
 
 // Blocked only as a separate word, because normal names contain them: Asuna, Pantai, Hassan, Titin, Nazila.
