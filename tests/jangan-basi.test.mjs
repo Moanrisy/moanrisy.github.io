@@ -89,7 +89,7 @@ test("returning from another app does not jump the chaser", () => {
   tick(s, 60, CONFIG); assert.ok(s.gap > 4.7);
 });
 test("speed rises to a limit", () => {
-  assert.equal(chaserSpeedFor(1, CONFIG), 2); assert.equal(chaserSpeedFor(100, CONFIG), 4);
+  assert.equal(chaserSpeedFor(1, CONFIG), 2.4); assert.equal(chaserSpeedFor(100, CONFIG), 4.2);
 });
 
 test("day 1 is 5 schools and 500 portions", () => {

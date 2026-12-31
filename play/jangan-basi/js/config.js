@@ -22,13 +22,14 @@ export const CONFIG = {
   portions: { firstDay: 100, min: 50, max: 300, step: 50 },
 
   // Chaser: the basi cloud, or the flies. Distances are in rows, speeds in rows per second.
-  chaser: { maxGap: 5, startSpeed: 2, speedPerDay: 0.2, maxSpeed: 4, reachBonus: 1, missPenalty: 1.5 },
+  chaser: { maxGap: 5, startSpeed: 2.4, speedPerDay: 0.3, maxSpeed: 4.2, reachBonus: 1, missPenalty: 1.5 },
 
   // One weather per day, in this order, then from the start again. It only changes the look.
   weather: ["sunny", "rain", "windy", "fog", "storm"],
 
   // Time
   longestFrame: 0.1, // see tick() in rules.js
+  slowFrame: 1 / 35, // fewer than 35 frames per second on average counts as a slow phone
   bannerSeconds: 1,
   restartDelay: 0.8, // long enough that fast tapping does not skip your score
 };

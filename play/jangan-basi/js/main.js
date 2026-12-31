@@ -32,7 +32,7 @@ const k = kaplay({
   scale: Math.min(window.innerWidth / config.screenWidth, window.innerHeight / config.screenHeight),
   texFilter: "linear",
   background: "#79c267",
-  pixelDensity: Math.min(window.devicePixelRatio || 1, 3), // sharp on phones, without too much work
+  pixelDensity: Math.min(window.devicePixelRatio || 1, 2), // 2 looks sharp, and 3 is twice the work
   global: false,
   debug: false,
 });
@@ -127,11 +127,23 @@ function finish() {
   k.shake(6);
 }
 
+// ---------- Slow phones ----------
+
+// A smooth game matters more than falling rain. If frames take too long for a while,
+// we stop drawing the moving weather. The day keeps its own colours.
+const speedCheck = { averageFrame: 1 / 60, skipWeather: false };
+
+function checkSpeed(seconds) {
+  speedCheck.averageFrame += (seconds - speedCheck.averageFrame) * 0.02; // one slow frame changes little
+  if (speedCheck.averageFrame > config.slowFrame) speedCheck.skipWeather = true;
+}
+
 // ---------- Every frame ----------
 
 k.onUpdate(() => {
   const { state, view } = game;
   const seconds = Math.min(k.dt(), config.longestFrame);
+  checkSpeed(seconds);
   react(tick(state, seconds, config), state.side, state.rowsBefore + state.rowIndex);
   updateEffects(view.effects, seconds);
 
@@ -159,6 +171,6 @@ k.onDraw(() => {
   drawCar(k, state, config, view);
   drawEffects(k, state, config, view, "air");
   drawChaser(k, state, config, view);
-  drawWeather(k, state, config, view);
+  if (!speedCheck.skipWeather) drawWeather(k, state, config, view);
   drawHud(k, state, config, view);
 });
