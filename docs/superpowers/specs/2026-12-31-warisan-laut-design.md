@@ -43,6 +43,10 @@ Closing the page at sea; damaged or blocked storage; strange names (empty, long,
 - **Storm:** on some trips (6% on dry days, 25% on rainy days, never in a fisher's first 3 days) clouds roll in from the open sea, at the top of the map. PULANG does not work then: the player steers home by hand. Sailing uses no gas in a storm, so there is only one danger at a time. Escaping gives 2 golden bait. Rules: `rules/storm.js`. Add `#badai` to the address to meet a storm on every trip.
 - **Green bar:** harder, because every early fish was caught almost every time. Better rods now matter.
 
+## Mantap
+
+A catch where the fish never leaves the green bar is "Mantap!": +1 star, its own sound and text. The frame shines like gold until the chance is gone. The first 0.9 seconds do not count.
+
 ## More dangers
 
 Never two at once, none in a fisher's first 3 days, always a warning first. About one trip in four that has no storm gets one of the first three, but it only happens if you go to its area at the right time. Numbers: `dangers` and `oldAge` in `config.js`. Rules: `rules/dangers.js`.

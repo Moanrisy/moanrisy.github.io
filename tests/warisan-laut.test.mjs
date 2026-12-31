@@ -535,6 +535,29 @@ test("the minigame is equally hard on slow and fast phones", () => {
   assert.ok(Math.abs(winRate(f, 0.37, 30) - winRate(f, 0.37, 120)) < 0.15);
 });
 
+test("Mantap: only if the fish never leaves the green bar, and it adds a star", () => {
+  const catchOne = (outsideAt) => {
+    const save = atSea();
+    const session = { ...fishing.newSession(), phase: "reeling", fishId: "teri", bait: "basic", game: newMinigame(FISH_BY_ID.teri, 0.3, false, seeded()) };
+    const { game } = session;
+    let seconds = 0;
+    while (session.phase === "reeling") {
+      // Put the bar on the fish, except for one very short moment.
+      const isOutside = seconds >= outsideAt && seconds < outsideAt + 0.05;
+      game.bar = isOutside ? (game.fish > 0.5 ? 0 : 0.7) : Math.max(0, Math.min(0.7, game.fish - 0.15));
+      game.barSpeed = 0;
+      fishing.tickFishing(save, session, REST, 1 / 60, config, () => 0.99); // 0.99: no lucky stars
+      seconds += 1 / 60;
+      assert.ok(seconds < 60);
+    }
+    return { ...session.result, count: save.stats.perfect };
+  };
+  const [clean, slipped, early] = [catchOne(Infinity), catchOne(2), catchOne(0.2)];
+  assert.deepEqual([clean.isMantap, clean.quality, clean.count], [true, 1, 1]);
+  assert.deepEqual([slipped.isMantap, slipped.quality, slipped.count], [false, 0, 0]);
+  assert.equal(early.isMantap, true); // the first moment is free: you still have to find the fish
+});
+
 // ---------- Achievements ----------
 test("an achievement is given once, with its prize", () => {
   const save = atHome();

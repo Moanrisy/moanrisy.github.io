@@ -406,6 +406,7 @@ function react(events) {
 function showCatch() {
   const { result } = game.session;
   letGo();
+  if (result.isMantap) playSound("mantap");
   if (result.isNew) playSound(FISH_BY_ID[result.id].isProtected ? "legendary" : "new-fish");
   openCatchCard(result, () => {
     game.session = fishing.newSession();

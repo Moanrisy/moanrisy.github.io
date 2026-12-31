@@ -100,13 +100,12 @@ export const CONFIG = {
     drainPerSecond: [0.17, 0.36],
     fishSpeed: [0.3, 1.3], // tracks per second
     fishReach: [0.5, 1], // how far it can swim in one move
-    graceSeconds: 0.9, // the meter cannot drop at first, so you have time to find the fish
-    perfectSlack: 0.4, // a catch is still "perfect" if you lost the fish for less than this many seconds
+    graceSeconds: 0.9, // at first the meter cannot drop, and "Mantap" cannot be lost: time to find the fish
     treasureSeconds: 1.3, // how long the bar must cover the chest
     step: 1 / 120, // small equal steps make the game the same on slow and fast phones
   },
 
-  // Chances for 1, 2 and 3 stars, before the bait helps. A perfect catch always adds a star.
+  // Chances for 1, 2 and 3 stars, before the bait helps. A "Mantap" catch always adds a star.
   quality: { chances: [0.24, 0.07, 0.015], priceTimes: [1, 1.25, 1.5, 2] },
 
   // The clock only moves while you sail, wait or reel. After "malam" it stays night.

@@ -22,6 +22,7 @@ export function newMinigame(fish, barSize, hasTreasure, random) {
     seconds: 0,
     secondsOutside: 0,
     isInside: true,
+    isMantap: true, // until the fish leaves the green bar for the first time
     treasure: hasTreasure ? { place: 0.3 + random() * 0.6, appearsAt: 1.5 + random() * 2, filled: 0, isTaken: false } : null,
     result: null, // "caught" or "escaped"
     leftover: 0,
@@ -98,6 +99,7 @@ function fillMeter(game, rules) {
     game.progress += rules.fillPerSecond * rules.step;
   } else if (game.seconds > rules.graceSeconds) {
     game.secondsOutside += rules.step;
+    game.isMantap = false;
     // Wild fish also pull harder, so mistakes cost more.
     game.progress -= between(rules.drainPerSecond, game.difficulty / 100) * rules.step;
   }

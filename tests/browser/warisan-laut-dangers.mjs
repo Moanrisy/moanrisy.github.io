@@ -156,6 +156,30 @@ await Promise.all([
     await picture("repaired");
   }),
 
+  // Not a danger, but it needs the same helpers.
+  play("mantap", async ({ page, begin, press, look, waitFor, picture }) => {
+    await begin();
+    await look((game) => {
+      game.save.trip.isAnchored = true;
+      game.save.hasSeenHelp.fish = game.save.hasSeenHelp.reel = true;
+      Object.assign(game.session, { phase: "bite", seconds: 0, fishId: "kembung", bait: "basic", hook: { far: 0.3, depth: 0.4, seconds: 1 } });
+    });
+    await page.tap(".action:visible");
+    await waitFor((game) => game.session.game !== null);
+    // Hold the fish in the bar for the player.
+    await look((game) => {
+      const { game: reel } = game.session;
+      const follow = () => { reel.bar = Math.max(0, Math.min(1 - reel.barSize, reel.fish - reel.barSize / 2)); reel.barSpeed = 0; if (!reel.result) requestAnimationFrame(follow); };
+      follow();
+    });
+    await page.waitForTimeout(1500);
+    await picture("reeling");
+    await page.waitForSelector("text=MANTAP!");
+    await page.waitForTimeout(600);
+    await picture("card");
+    assert.equal(await look((game) => game.save.stats.perfect), 1);
+  }),
+
   play("tua", async ({ page, begin, press, look, picture }) => {
     await begin();
     await look((game) => { game.save.hold.push({ id: "teri", size: 5, quality: 0, price: 3000 }); game.save.fisher.days = 12; game.save.fisher.lifespan = 12; });

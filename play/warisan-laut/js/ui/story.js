@@ -9,14 +9,14 @@ export function openCatchCard(result, whenClosed) {
   const fish = FISH_BY_ID[result.id];
   const badges = [
     result.isNew && el("span", { class: "badge new" }, "Baru!"),
-    result.isPerfect && el("span", { class: "badge perfect" }, "Sempurna!"),
     result.isRecord && el("span", { class: "badge" }, "Rekor!"),
   ].filter(Boolean);
   const treasure = result.treasure && el("p", { class: "treasure" }, icon("chest"),
     result.treasure.kind === "money" ? `Harta! ${rupiah(result.treasure.amount)}` : `Harta! ${result.treasure.amount} Umpan Emas`);
 
-  const panel = openPanel({ className: "catch", closeAnywhere: true, whenClosed, waitSeconds: CONFIG.fishing.resultDelay },
+  const panel = openPanel({ className: result.isMantap ? "catch mantap" : "catch", closeAnywhere: true, whenClosed, waitSeconds: CONFIG.fishing.resultDelay },
     el("div", { class: "rays" }, fishPicture(fish.id)),
+    result.isMantap && el("p", { class: "mantap-text" }, "MANTAP!", el("small", {}, "+1 bintang")),
     badges.length > 0 && el("div", { class: "badges" }, badges),
     el("h2", {}, fish.name, " ", stars(result.quality)),
     el("p", { class: "facts" }, `${result.size} cm`, " · ", rupiah(result.price)),
@@ -48,7 +48,7 @@ export function openLostStory(save, onNext) {
 const LESSONS = {
   sail: ["icon-anchor", "Berlayar", ["Tahan jarimu di laut. Perahu akan ke sana.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Garis putih di bensin = batas untuk pulang."]],
   fish: ["icon-hook", "Memancing", ["Tahan LEMPAR, lalu lepas. Makin lama ditahan, makin jauh.", "TURUN dan NAIK menggerakkan kail. Dekatkan ke bayangan ikan!", "Saat tanda seru muncul, cepat tekan SENTAK!"]],
-  reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh."]],
+  reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh.", "Ikan tidak pernah keluar? MANTAP! Kamu dapat bonus bintang."]],
   storm: ["icon-hujan", "Badai mengejar!", ["Kemudikan perahumu ke pelabuhan. Ikuti panah Rumah.", "Kalau sedang memancing, tekan Berlayar dulu.", "Angin mendorong perahumu, jadi bensin tidak berkurang."]],
   whirl: ["icon-anchor", "Pusaran air!", ["Airnya menarik perahumu ke tengah.", "Tahan jarimu ke arah luar sampai kamu lolos."]],
   ship: ["icon-anchor", "Kapal besar!", ["Kapal itu lewat di jalur merah.", "Keluar dari jalurnya sebelum hitungan habis.", "Kalau sedang memancing, tekan Berlayar dulu."]],

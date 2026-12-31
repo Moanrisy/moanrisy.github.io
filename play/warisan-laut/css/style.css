@@ -206,7 +206,13 @@ input {
 .badges { display: flex; justify-content: center; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * -6); position: relative; }
 .badge { padding: calc(var(--u) * 1) calc(var(--u) * 4); background: #8fe3e8; border: calc(var(--u) * 1) solid var(--ink); }
 .badge.new { background: var(--yellow); }
-.badge.perfect { background: #f59ab5; }
+.mantap-text {
+  margin: 0 0 calc(var(--u) * 4); font-size: calc(var(--u) * 22); line-height: 1; color: var(--yellow);
+  text-shadow: 0 calc(var(--u) * 1.5) 0 var(--ink), calc(var(--u) * 1) 0 0 var(--ink), calc(var(--u) * -1) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink);
+  animation: mantap .45s ease-out;
+}
+.mantap-text small { display: block; margin-top: calc(var(--u) * 2); color: var(--ink); text-shadow: none; }
+@keyframes mantap { 0% { transform: scale(.2) rotate(-12deg); } 60% { transform: scale(1.25) rotate(4deg); } }
 .catch h2 { margin-top: calc(var(--u) * 4); font-size: calc(var(--u) * 16.5); }
 .treasure, .released { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
 .tap { width: 100%; min-height: calc(var(--u) * 16); color: #6b4a3a; font-size: calc(var(--u) * 8.9); }

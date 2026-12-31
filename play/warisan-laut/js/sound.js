@@ -71,6 +71,10 @@ const EFFECTS = {
     { notes: "C4+G4 . . . . F4+A4 . . . . C4+E4+G4", gap: 0.1, instrument: "pluck", loudness: 0.45 },
     { notes: ". . . . . . . . . . . . G6 E6 C7", gap: 0.1, instrument: "saron", loudness: 0.25 },
   ] },
+  "mantap": { quietMusic: 1.8, layers: [
+    { notes: "C5+E5 . C5+E5 G5+C6 . . C6+E6+G6", gap: 0.09, instrument: "saron", loudness: 0.7 },
+    { notes: "C4+G4 . . . . . C4+E4+G4", gap: 0.09, instrument: "horn", loudness: 0.45 },
+  ] },
   "legendary": { quietMusic: 3.6, layers: [
     { notes: "A3+E4 . . F3+C4 . . G3+D4 . . . C4+E4+G4", gap: 0.16, instrument: "horn", loudness: 0.4 },
     { notes: "A4 C5 E5 A5 C6 . B5 D6 G5 B5 C6+E6+G6", gap: 0.16, instrument: "saron", loudness: 0.7 },

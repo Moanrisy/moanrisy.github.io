@@ -9,10 +9,11 @@ export function drawMinigame(k, game, surface, screen, time) {
   const width = 18;
   const yOf = (place) => top + height - place * height; // place 0 is the bottom, 1 is the top
 
-  // Wooden frame
+  // Wooden frame. It shines like gold as long as this can still be a "Mantap" catch.
   box(k, x - 5, top - 6, width + 19, height + 12, "#2a1f3d");
-  box(k, x - 4, top - 5, width + 17, height + 10, "#b97a45");
-  box(k, x - 4, top - 5, width + 17, 2, "#e3b06f");
+  if (game.isMantap) box(k, x - 7, top - 8, width + 23, height + 16, "#ffd452", 0.45 + Math.sin(time * 5) * 0.2);
+  box(k, x - 4, top - 5, width + 17, height + 10, game.isMantap ? "#ffd452" : "#b97a45");
+  box(k, x - 4, top - 5, width + 17, 2, game.isMantap ? "#fff8e7" : "#e3b06f");
   box(k, x - 1, top - 1, width + 2, height + 2, "#2a1f3d");
   for (let i = 0; i < 12; i++) {
     box(k, x, top + (height / 12) * i, width, height / 12 + 0.5, mix(k, "#4fc0dc", "#1c3f78", i / 11));

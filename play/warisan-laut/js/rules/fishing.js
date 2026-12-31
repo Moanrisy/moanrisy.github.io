@@ -194,8 +194,8 @@ function loseShadow(save, session, config, random) {
 
 function catchFish(save, session, config, random) {
   const fish = FISH_BY_ID[session.fishId];
-  const isPerfect = session.game.secondsOutside < config.minigame.perfectSlack;
-  const quality = rollQuality(session.bait, isPerfect, config, random);
+  const { isMantap } = session.game;
+  const quality = rollQuality(session.bait, isMantap, config, random);
   const [smallest, biggest] = fish.size;
   // Two random numbers together make middle sizes common and giants special.
   const size = Math.round(smallest + ((random() + random()) / 2) * (biggest - smallest));
@@ -217,7 +217,7 @@ function catchFish(save, session, config, random) {
   fisher.caught += 1;
   if (!fisher.best || price > fisher.best.price) fisher.best = caught;
   stats.caught += 1;
-  if (isPerfect) stats.perfect += 1;
+  if (isMantap) stats.perfect += 1; // the old name, so that old saves keep their number
   if (timeOfDay(save.trip.seconds, config) === "malam") stats.atNight += 1;
   if (save.weather === "hujan") stats.inRain += 1;
 
@@ -229,13 +229,13 @@ function catchFish(save, session, config, random) {
     ...caught,
     isNew: !old,
     isRecord: Boolean(old) && size > old.size,
-    isPerfect,
+    isMantap,
     isProtected: Boolean(fish.isProtected),
     treasure,
   };
 }
 
-function rollQuality(baitId, isPerfect, config, random) {
+function rollQuality(baitId, isMantap, config, random) {
   const roll = random();
   const { chances } = config.quality;
   // The bait helps less with the higher stars.
@@ -243,7 +243,7 @@ function rollQuality(baitId, isPerfect, config, random) {
   chances.forEach((chance, index) => {
     if (roll < chance + config.baits[baitId].quality / (index + 1)) quality = index + 1;
   });
-  return Math.min(3, quality + (isPerfect ? 1 : 0));
+  return Math.min(3, quality + (isMantap ? 1 : 0));
 }
 
 // Deeper water hides better treasure.
