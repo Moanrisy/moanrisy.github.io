@@ -128,6 +128,20 @@ export const CONFIG = {
     gift: 2, // golden bait for escaping
   },
 
+  // The other dangers, see rules/dangers.js. Never two at once, and always a warning first.
+  dangers: {
+    calmDays: 3,
+    chance: 0.24, // of a trip without a storm. Fewer really happen: each needs its own area or time
+    wait: [4, 20], // seconds in the right place before the ship or the squid comes
+    whirl: { radius: 72, eye: 22, pull: 34, sinkSeconds: 5 }, // the pull must stay below the slowest engine
+    ship: { warnSeconds: 8, nearSeconds: 3, speed: 90, halfLength: 44, halfWidth: 13 },
+    squid: { attackSeconds: 10, nearSeconds: 4 },
+    leak: { bumps: 2, sinkSeconds: 30, bailSeconds: 6 },
+  },
+
+  // A fisher grows old, and one evening falls asleep forever. Nothing is lost, and the child gets a gift.
+  oldAge: { days: [10, 13], greyDays: 3, gift: 50000 },
+
   startMoney: 10000,
   longestName: 12,
   longestFrame: 0.1, // after switching apps, pretend only this much time has passed

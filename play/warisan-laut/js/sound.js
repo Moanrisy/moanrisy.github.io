@@ -102,6 +102,19 @@ const EFFECTS = {
     { slide: [110, 38], seconds: 1.3, loudness: 1.1 },
     { noise: [300, 80], at: 0.5, seconds: 1.6, loudness: 1.8 },
   ] },
+  "horn": { quietMusic: 2.5, layers: [
+    { notes: "A3+E4 . . . A3+E4", gap: 0.4, instrument: "horn", loudness: 1.1 },
+    { slide: [92, 86], seconds: 1.5, loudness: 0.9 },
+  ] },
+  "deep": { quietMusic: 2.5, layers: [
+    { slide: [55, 120], seconds: 1.6, loudness: 1.3 },
+    { noise: [200, 500], seconds: 1.5, loudness: 1.4 },
+    { notes: "A4 . G4 . E4", gap: 0.3, instrument: "flute", loudness: 0.5 },
+  ] },
+  "crack": { layers: [
+    { noise: [1800, 250], seconds: 0.3, loudness: 2.4 },
+    { slide: [180, 60], seconds: 0.25, loudness: 1.2 },
+  ] },
   "lost": { quietMusic: 3, layers: [
     { notes: "E5 . D5 C5 . A4 . . G4 . C5", gap: 0.2, instrument: "flute", loudness: 0.7 },
     { notes: "A3+E4 . . . . F3+C4 . . . . C4+E4", gap: 0.2, instrument: "pluck", loudness: 0.4 },

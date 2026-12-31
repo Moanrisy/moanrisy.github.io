@@ -7,11 +7,13 @@ import kaplay from "../lib/kaplay.js";
 import { loadArt } from "./art/load-art.js";
 import { CONFIG as config } from "./config.js";
 import { FISH_BY_ID } from "./data/fish.js";
-import { holdToReel, input, letGo, listenForKeys, listenForPresses } from "./input.js";
+import { holdToBail, holdToReel, input, letGo, listenForKeys, listenForPresses } from "./input.js";
 import { unlockAchievements } from "./rules/achievements.js";
 import { timeOfDay } from "./rules/calendar.js";
+import { activeDanger, newDanger, tickDanger } from "./rules/dangers.js";
 import * as fishing from "./rules/fishing.js";
 import * as home from "./rules/home.js";
+import { repairBoat, tickLeak } from "./rules/leak.js";
 import { KEY, readSave, writeSave } from "./rules/save.js";
 import { areaAt } from "./rules/sea.js";
 import { escapeStorm, isStormy, tickStorm } from "./rules/storm.js";
@@ -63,14 +65,14 @@ function canInterrupt(isSafe) {
   if (document.querySelector(".panel.family")) return true;
   if (save.screen === "lost") return isSafe;
   if (save.screen === "name") return !document.querySelector("input")?.value && document.activeElement?.tagName !== "INPUT";
-  return !isPanelOpen() && !(save.screen === "sea" && (isBusyFishing() || isStormy(save) || input.isHolding));
+  return !isPanelOpen() && !(save.screen === "sea" && (isBusyFishing() || activeDanger(save) || input.isHolding));
 }
 
 // Phones can close a page without warning, so save when it is hidden.
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
   keep();
-  if (isStormy(save) && !isPanelOpen()) openLesson(save, "storm", keep); // a pause, for when you come back
+  if (activeDanger(save) && !isPanelOpen()) openLesson(save, activeDanger(save), keep); // a pause, for when you come back
 });
 window.addEventListener("pagehide", keep);
 
@@ -124,8 +126,8 @@ function showScreen() {
     game.session = fishing.newSession();
     view.camera = cameraFor(save.trip, config, SCREEN);
     showSeaHud(save, seaActions);
-    // Coming back in the middle of a storm: the lesson is also a pause, so nobody is surprised.
-    if (isStormy(save)) openLesson(save, "storm", keep);
+    // Coming back in the middle of a danger: the lesson is also a pause, so nobody is surprised.
+    if (activeDanger(save)) openLesson(save, activeDanger(save), keep);
     else showLessonOnce(save.trip.isAnchored ? "fish" : "sail");
   } else {
     showNoHud();
@@ -170,20 +172,52 @@ const openMenu = (open) => () => {
   open();
 };
 
+// To try a danger without waiting for bad luck, add one of these to the address:
+// #badai #pusaran #kapal #cumi #bocor #tua
+function tryDanger() {
+  const { trip } = save;
+  const wish = window.location.hash;
+  if (!["#badai", "#pusaran", "#kapal", "#cumi", "#bocor"].includes(wish)) return;
+  Object.assign(trip, { storm: null, danger: null });
+  save.fisher.days = Math.max(save.fisher.days, config.dangers.calmDays + 1);
+  if (wish === "#badai") trip.storm = { startsAt: 5, y: null, isNear: false };
+  if (wish === "#bocor") Object.assign(trip, { x: 330, y: 1300, bumps: 1 }); // a rock is straight ahead
+  const kind = { "#pusaran": "whirl", "#kapal": "ship", "#cumi": "squid" }[wish];
+  if (!kind) return;
+  trip.danger = { ...newDanger(kind, config, Math.random), wait: 4 };
+  save.gas = config.upgrades.tank.values.at(-1); // enough for a visit far away, also with a small tank
+  // Start close to the right place, at night.
+  if (kind === "whirl") {
+    Object.assign(trip.danger, { x: 430, y: 1270 });
+    Object.assign(trip, { x: 430, y: 1400 });
+  }
+  if (kind === "ship") Object.assign(trip, { y: 830, seconds: config.secondsPerTime * 2 + 12 });
+  if (kind === "squid") Object.assign(trip, { ...pick(trip.spots.filter((spot) => spot.id.startsWith("dalam"))), seconds: config.secondsPerTime * 2 + 12 });
+}
+
+const pick = ([{ x, y }]) => ({ x, y });
+
 const homeActions = {
   start() {
     voyage.startTrip(save, config, Math.random);
-    // To try the storm without waiting for bad luck, add #badai to the address.
-    if (window.location.hash === "#badai") save.trip.storm = { startsAt: 5, y: null, isNear: false };
+    tryDanger();
     playSound("start");
     showScreen();
   },
   sleep() {
-    home.sleep(save, config, Math.random);
+    if (window.location.hash === "#tua") save.fisher.lifespan = save.fisher.days;
+    if (home.sleep(save, config, Math.random).includes("passed-away")) {
+      playSound("lost");
+      showScreen();
+      checkAchievements();
+      keep();
+      return;
+    }
     playSound("day-start");
     showScreen();
     const weather = save.weather === "hujan" ? "Pagi ini hujan." : "Pagi yang cerah!";
     toast(`Hari ${save.day}. ${weather}`, { picture: `icon-${save.weather}` });
+    if (save.fisher.days === save.fisher.lifespan) toast(`${save.fisher.name} merasa sangat tua hari ini.`, { picture: "icon-person", seconds: 5 });
     checkAchievements();
     refreshHome();
     keep();
@@ -262,6 +296,7 @@ const seaActions = {
     holdToReel(down, 1);
     holdToReel(up, -1);
   },
+  connectBail: holdToBail,
   toggleSound,
 };
 
@@ -272,13 +307,15 @@ function isBusyFishing() {
 function dockBoat() {
   const wasStormy = isStormy(save);
   const gift = escapeStorm(save, config);
+  const wasLeaking = repairBoat(save);
   voyage.dock(save, config);
   playSound("anchor");
   showScreen();
   if (save.hold.length > 0) toast("Kotak ikanmu siap dijual!", { picture: "icon-box" });
-  if (!wasStormy) return;
+  if (!wasStormy && !wasLeaking) return;
   playSound("achievement");
-  toast(`Selamat dari badai! +${gift} Umpan Emas`, { picture: "icon-bait-special", kind: "good", seconds: 5 });
+  if (wasStormy) toast(`Selamat dari badai! +${gift} Umpan Emas`, { picture: "icon-bait-special", kind: "good", seconds: 5 });
+  if (wasLeaking) toast("Perahumu sudah diperbaiki. Gratis!", { picture: "icon-check", kind: "good", seconds: 5 });
   checkAchievements();
   refreshHome();
   keep();
@@ -289,6 +326,12 @@ function mainPress() {
   if (save.screen !== "sea" || isPanelOpen()) return;
   if (save.trip.isAnchored) {
     react(fishing.press(save, game.session, config, Math.random));
+    return;
+  }
+  if (save.trip.leak) return; // the space bar bails now
+  if (activeDanger(save) === "whirl") {
+    playSound("no");
+    toast("Arusnya terlalu kuat untuk jangkar!", { picture: "icon-anchor", kind: "bad" });
     return;
   }
   voyage.dropAnchor(save);
@@ -323,8 +366,23 @@ const MESSAGES = {
   "last-chance": ["Bensin hanya cukup untuk pulang! Tekan PULANG.", { picture: "icon-gas", kind: "bad", seconds: 6 }],
   "storm-warning": ["Badai datang! Kemudikan ke pelabuhan!", { picture: "icon-hujan", kind: "bad", seconds: 4 }],
   "storm-near": ["Badai sudah dekat!", { picture: "icon-hujan", kind: "bad" }],
+  "whirl-warning": ["Pusaran air! Kemudikan keluar!", { picture: "icon-anchor", kind: "bad", seconds: 3 }],
+  "whirl-near": ["Perahumu di tengah pusaran! Cepat!", { picture: "icon-anchor", kind: "bad" }],
+  "whirl-survived": ["Lolos dari pusaran!", { picture: "icon-check", kind: "good" }],
+  "ship-warning": ["Kapal besar datang! Menyingkir!", { picture: "icon-anchor", kind: "bad", seconds: 4 }],
+  "ship-near": ["Awas, kapalnya sudah dekat!", { picture: "icon-anchor", kind: "bad" }],
+  "ship-survived": ["Kapalnya sudah lewat. Aman!", { picture: "icon-check", kind: "good" }],
+  "squid-warning": ["Ada sesuatu yang besar di bawah...", { picture: "icon-hook", kind: "bad", seconds: 4 }],
+  "squid-near": ["Cumi raksasa! Tekan Berlayar!", { picture: "icon-hook", kind: "bad", seconds: 3 }],
+  "squid-survived": ["Kamu berhasil kabur!", { picture: "icon-check", kind: "good" }],
+  "bump": ["Awas karang! Sekali lagi, perahumu bisa bocor.", { picture: "icon-anchor", kind: "bad", seconds: 3 }],
+  "leak-warning": ["Perahu bocor! Tahan TIMBA, lalu pulang.", { picture: "icon-tank", kind: "bad", seconds: 4 }],
+  "leak-near": ["Airnya makin tinggi! Tahan TIMBA!", { picture: "icon-tank", kind: "bad" }],
 };
-const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no", "last-chance": "low-gas", "reeled-in": "plop", "storm-warning": "thunder", "storm-near": "thunder", "storm-caught": "thunder" }; // the others have their own sound
+const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no", "last-chance": "low-gas", "reeled-in": "plop", "storm-warning": "thunder", "storm-near": "thunder", "storm-caught": "thunder",
+  "whirl-warning": "splash", "whirl-near": "splash", "whirl-caught": "splash", "ship-warning": "horn", "ship-near": "horn", "ship-caught": "crack",
+  "squid-warning": "deep", "squid-near": "deep", "squid-caught": "splash", "bump": "crack", "leak-warning": "crack", "leak-near": "splash", "leak-caught": "splash",
+}; // the others have their own sound
 
 function react(events) {
   for (const event of events) {
@@ -336,10 +394,12 @@ function react(events) {
     if (event === "caught") showCatch();
     if (event === "last-chance") letGo(); // the player must choose again to sail on
     if (event === "saved-by-harbour") dockBoat();
-    if (event === "storm-warning") meetStorm();
-    if (event === "storm-caught") loseFisher("storm");
+    const [cause, news] = event.split("-"); // "ship-warning" is the kind of danger, and what it does
+    if (news === "warning") meetDanger(cause);
+    if (news === "caught") loseFisher(cause);
+    if (news === "survived") surviveDanger(cause);
     if (event === "out-of-gas") loseFisher("gas");
-    if (["missed", "escaped", "caught", "cast", "reeled-in", "storm-warning"].includes(event)) keep();
+    if (["missed", "escaped", "caught", "cast", "reeled-in"].includes(event)) keep();
   }
 }
 
@@ -354,12 +414,20 @@ function showCatch() {
   });
 }
 
-// From now on, the player steers. The first storm of the family also gets a short lesson.
-function meetStorm() {
-  view.isGoingHome = false;
+// The first time that a family meets a danger, it also gets a short lesson.
+function meetDanger(kind) {
+  if (kind === "storm") view.isGoingHome = false; // from now on, the player steers
   navigator.vibrate?.([200, 100, 200]);
-  if (!save.hasSeenHelp.storm) letGo();
-  showLessonOnce("storm");
+  if (!save.hasSeenHelp[kind]) letGo();
+  showLessonOnce(kind);
+  keep();
+}
+
+function surviveDanger(kind) {
+  save.stats[`${kind}s`] += 1;
+  playSound("coin");
+  checkAchievements();
+  keep();
 }
 
 function loseFisher(cause) {
@@ -383,7 +451,7 @@ k.onUpdate(() => {
   if (save.screen === "sea" && !isPanelOpen()) {
     if (save.trip.isAnchored) fishOneFrame(seconds);
     else sailOneFrame(seconds);
-    if (save.trip && !isPanelOpen()) stormOneFrame(seconds);
+    if (save.trip && !isPanelOpen()) dangerOneFrame(seconds);
     saveSometimes(seconds);
   }
   updateSounds();
@@ -399,9 +467,13 @@ function fishOneFrame(seconds) {
   view.zoom += (fishingZoom(game.session, SCREEN) - view.zoom) * (1 - Math.exp(-6 * seconds));
 }
 
-function stormOneFrame(seconds) {
-  if (isStormy(save) && voyage.isInHarbour(save.trip, config)) dockBoat(); // safe!
-  else react(tickStorm(save, isBusyFishing(), seconds, config));
+function dangerOneFrame(seconds) {
+  const isBusy = isBusyFishing();
+  if (["storm", "leak"].includes(activeDanger(save)) && voyage.isInHarbour(save.trip, config)) return dockBoat(); // safe!
+  react(tickStorm(save, isBusy, seconds, config));
+  // Each step can end the trip or open a lesson, and then the rest must wait.
+  if (save.trip && !isPanelOpen()) react(tickLeak(save, input.isBailing, seconds, config));
+  if (save.trip && !isPanelOpen()) react(tickDanger(save, { isBusy, isAutopilot: view.isGoingHome }, seconds, config));
 }
 
 function sailOneFrame(seconds) {
@@ -460,7 +532,8 @@ function updateSounds() {
 
 k.onDraw(() => {
   const time = k.time();
-  if (save.screen === "lost") drawLostAtSea(k, save, config, SCREEN, time);
+  const isAtPeace = save.screen === "lost" && save.graves.at(-1)?.cause === "age";
+  if (save.screen === "lost" && !isAtPeace) drawLostAtSea(k, save, config, SCREEN, time);
   else if (save.screen !== "sea") drawHarbour(k, save, config, SCREEN, time);
   else if (save.trip.isAnchored) drawFishing(k, save, game.session, config, SCREEN, time, view);
   else drawSail(k, save, config, SCREEN, time, view);

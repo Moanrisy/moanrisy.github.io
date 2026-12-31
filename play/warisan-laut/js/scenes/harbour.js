@@ -1,4 +1,5 @@
 // Home, seen from the side: the house, the stall, the pier and your boat.
+import { isOld } from "../rules/home.js";
 import { drawArt, drawGlow } from "../art/load-art.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook, secondsAt } from "./sky.js";
@@ -37,7 +38,8 @@ export function drawHarbour(k, save, config, screen, time) {
   // Your boat waits at the pier
   const bob = Math.sin(time * 1.6) * 1.2;
   drawArt(k, `boat-side-big-${save.upgrades.engine}`, boat.x, boat.y + bob);
-  if (save.fisher) drawArt(k, "fisher-idle", boat.x + 8, boat.y + bob - 15, { frame: time * 1.6 });
+  // After a peaceful goodbye, the boat waits here for the child.
+  if (save.fisher && save.screen !== "lost") drawArt(k, isOld(save.fisher, config) ? "fisher-idle-old" : "fisher-idle", boat.x + 8, boat.y + bob - 15, { frame: time * 1.6 });
   box(k, 92, boat.y - 5, screen.width - 92, screen.height, look.isNight ? "#1c3f78" : "#2b8ec4", 0.45);
 
   if (save.isEvening) drawGlow(k, 102, ground - 17, 26);

@@ -1,6 +1,7 @@
 // The things you like to look back at: fish collection, achievements and the family cemetery.
 import { CONFIG } from "../config.js";
 import { ACHIEVEMENTS } from "../data/achievements.js";
+import { CAUSE_TEXTS } from "../data/cause-texts.js";
 import { FISH, FISH_BY_ID } from "../data/fish.js";
 import * as home from "../rules/home.js";
 import { el, fishPicture, icon, rupiah, stars } from "./dom.js";
@@ -94,7 +95,7 @@ export function openCemetery(save, whenClosed) {
         el("strong", {}, one.name),
         el("small", {}, `Generasi ke-${one.generation}`),
         el("small", {}, `${one.days} hari melaut, ${one.caught} ikan`),
-        el("small", {}, one.cause === "storm" ? "Hilang dalam badai" : "Kehabisan bensin"),
+        el("small", {}, (CAUSE_TEXTS[one.cause] ?? CAUSE_TEXTS.gas).grave),
         one.best && el("small", {}, `Terbaik: ${FISH_BY_ID[one.best.id].name}, ${one.best.size} cm`),
       ),
       one.best && fishPicture(one.best.id),

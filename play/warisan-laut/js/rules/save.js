@@ -2,7 +2,8 @@
 import { FISH_BY_ID } from "../data/fish.js";
 import { ACHIEVEMENTS } from "../data/achievements.js";
 import { SIGNS } from "./sea.js";
-import { cleanName } from "./home.js";
+import { KINDS } from "./dangers.js";
+import { CAUSES, cleanName } from "./home.js";
 
 export const KEY = "warisan-laut-save";
 const SCREENS = ["name", "home", "sea", "lost"];
@@ -22,12 +23,12 @@ export function newSave(config) {
     hold: [], // fish that are not sold yet
     collection: {},
     achievements: {},
-    stats: { caught: 0, escaped: 0, perfect: 0, treasures: 0, atNight: 0, inRain: 0, earned: 0, spent: 0, sold: 0, trips: 0, storms: 0 },
+    stats: { caught: 0, escaped: 0, perfect: 0, treasures: 0, atNight: 0, inRain: 0, earned: 0, spent: 0, sold: 0, trips: 0, storms: 0, whirls: 0, ships: 0, squids: 0, leaks: 0, elders: 0 },
     fisher: null,
     graves: [],
     trip: null,
     isMuted: false,
-    hasSeenHelp: { sail: false, fish: false, reel: false, storm: false },
+    hasSeenHelp: { sail: false, fish: false, reel: false, storm: false, whirl: false, ship: false, squid: false, leak: false },
   };
 }
 
@@ -89,6 +90,14 @@ export function repairSave(old, config) {
   }
   save.graves = list(old.graves).map((one) => repairPerson(one, config)).filter(Boolean);
   save.fisher = repairPerson(old.fisher, config);
+  if (save.fisher) {
+    const { lifespan } = old.fisher;
+    // Families from before old age existed get some more days, so nobody is gone on the first evening.
+    // Not random: two phones of one family must repair the same save in the same way.
+    save.fisher.lifespan = Number.isInteger(lifespan) && lifespan >= 1
+      ? lifespan
+      : Math.max(config.oldAge.days[1], save.fisher.days + 3);
+  }
   save.trip = repairTrip(old.trip, config);
 
   save.screen = SCREENS.includes(old.screen) ? old.screen : "name";
@@ -123,7 +132,7 @@ function repairPerson(one, config) {
   };
   if (one.day !== undefined) person.day = whole(one.day, 1, 1e6, 1);
   if (one.fishLost !== undefined) person.fishLost = whole(one.fishLost, 0, 1e3, 0);
-  if (one.cause !== undefined) person.cause = one.cause === "storm" ? "storm" : "gas";
+  if (one.cause !== undefined) person.cause = CAUSES.includes(one.cause) ? one.cause : "gas";
   return person;
 }
 
@@ -137,9 +146,28 @@ function repairTrip(old, config) {
     seconds: number(old.seconds, 0, 1e9, 0),
     isAnchored: old.isAnchored === true,
     storm: repairStorm(old.storm, config),
+    danger: repairDanger(old.danger, config),
+    leak: isObject(old.leak) ? { water: number(old.leak.water, 0, 1, 0), isNear: old.leak.isNear === true } : null,
+    bumps: whole(old.bumps, 0, 1e6, 0),
+    isTouching: old.isTouching === true,
     warnings: whole(old.warnings, 0, 2, 0),
     spots: list(old.spots).filter((spot) =>
       Number.isFinite(spot?.x) && Number.isFinite(spot?.y) && Number.isFinite(spot?.stock) && SIGNS.includes(spot?.sign)),
+  };
+}
+
+function repairDanger(old, config) {
+  if (!isObject(old) || !KINDS.includes(old.kind)) return null;
+  if (!Number.isFinite(old.x) || !Number.isFinite(old.y)) return null;
+  return {
+    kind: old.kind,
+    wait: number(old.wait, -10, config.dangers.wait[1], 0),
+    age: Number.isFinite(old.age) ? number(old.age, 0, 1e6, 0) : null,
+    x: number(old.x, 0, config.world.width, 0),
+    y: number(old.y, 0, config.world.height, 0),
+    direction: old.direction === -1 ? -1 : 1,
+    eyeSeconds: number(old.eyeSeconds, 0, 10, 0),
+    isNear: old.isNear === true,
   };
 }
 

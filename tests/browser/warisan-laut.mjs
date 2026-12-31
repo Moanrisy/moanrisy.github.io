@@ -18,12 +18,27 @@ const browser = await chromium.launch({ channel: "chrome" });
 const errors = [];
 
 // Each story gets its own browser storage, so they can run at the same time.
+// More than three games at once are too much for the graphics of a small laptop.
+let free = 3;
+const queue = [];
 async function play(name, story) {
+  if (free > 0) free--;
+  else await new Promise((start) => queue.push(start));
+  try {
+    await playNow(name, story);
+  } finally {
+    const next = queue.shift();
+    if (next) next();
+    else free++;
+  }
+}
+
+async function playNow(name, story) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(15000);
   page.on("pageerror", (error) => errors.push(`${name}: ${error.stack}`));
   const touchscreen = await context.newCDPSession(page);
   let step = 0;

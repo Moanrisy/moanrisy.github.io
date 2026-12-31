@@ -62,6 +62,18 @@ export function drawGlow(k, x, y, radius) {
   drawArt(k, "glow", x, y, { anchor: "center", scale: radius / GLOW_RADIUS });
 }
 
+// An old fisher has white hair and a white moustache. Those are the "n" pixels of the head;
+// lower down, the same letter is used for shoes, so only change the first rows.
+const HEAD_ROWS = 15;
+
+function loadOldFisher(k, name, frames) {
+  const older = frames.map((text) =>
+    text.trim().split(/\s+/).map((row, y) => (y < HEAD_ROWS ? row.replaceAll("n", "w") : row)).join("\n"));
+  const picture = paint(older, PALETTE);
+  sizes[`${name}-old`] = { width: picture.width, height: picture.height, frames: picture.frames };
+  k.loadSprite(`${name}-old`, picture.canvas.toDataURL(), { sliceX: picture.frames });
+}
+
 export function loadArt(k) {
   loadGlow(k);
   for (const [name, frames] of Object.entries(ALL_SPRITES)) {
@@ -74,6 +86,7 @@ export function loadArt(k) {
       sizes[fullName] = { width: picture.width, height: picture.height, frames: picture.frames };
       k.loadSprite(fullName, picture.canvas.toDataURL(), { sliceX: picture.frames });
     });
+    if (name.startsWith("fisher-")) loadOldFisher(k, name, frames);
   }
 }
 

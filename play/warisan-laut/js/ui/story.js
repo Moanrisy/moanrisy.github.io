@@ -1,5 +1,6 @@
 // Windows that tell you something happened: a catch, a lost fisher, or a short lesson.
 import { CONFIG } from "../config.js";
+import { CAUSE_TEXTS } from "../data/cause-texts.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { el, fishPicture, icon, rupiah, stars } from "./dom.js";
 import { closePanel, openPanel } from "./panel.js";
@@ -33,13 +34,13 @@ export function openLostStory(save, onNext) {
   openPanel({ className: "lost", canClose: false },
     icon("grave", "portrait"),
     el("h2", {}, `Selamat jalan, ${lost.name}`),
-    el("p", {}, lost.cause === "storm"
-      ? "Badai datang terlalu cepat, dan ombak besar menelan perahunya."
-      : "Bensin habis di tengah laut, dan perahunya hanyut dibawa ombak."),
+    el("p", {}, CAUSE_TEXTS[lost.cause]?.story ?? CAUSE_TEXTS.gas.story),
     el("p", {}, `${lost.days} hari melaut. ${lost.caught} ikan tertangkap.`),
     lost.best && el("p", {}, `Ikan terbaik: ${FISH_BY_ID[lost.best.id].name}, ${lost.best.size} cm.`),
     lost.fishLost > 0 && el("p", { class: "error" }, `${lost.fishLost} ikan di kotak ikut hilang.`),
-    el("p", {}, "Warga menemukan perahunya. Uang, alat, dan koleksi kini diwariskan."),
+    el("p", {}, lost.cause === "age"
+      ? `Semua miliknya diwariskan, dan ada tabungan ${rupiah(CONFIG.oldAge.gift)} untuk anaknya.`
+      : "Warga menemukan perahunya. Uang, alat, dan koleksi kini diwariskan."),
     el("button", { class: "big green", onclick: onNext }, "Teruskan warisan"),
   );
 }
@@ -49,6 +50,10 @@ const LESSONS = {
   fish: ["icon-hook", "Memancing", ["Tahan LEMPAR, lalu lepas. Makin lama ditahan, makin jauh.", "TURUN dan NAIK menggerakkan kail. Dekatkan ke bayangan ikan!", "Saat tanda seru muncul, cepat tekan SENTAK!"]],
   reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh."]],
   storm: ["icon-hujan", "Badai mengejar!", ["Kemudikan perahumu ke pelabuhan. Ikuti panah Rumah.", "Kalau sedang memancing, tekan Berlayar dulu.", "Angin mendorong perahumu, jadi bensin tidak berkurang."]],
+  whirl: ["icon-anchor", "Pusaran air!", ["Airnya menarik perahumu ke tengah.", "Tahan jarimu ke arah luar sampai kamu lolos."]],
+  ship: ["icon-anchor", "Kapal besar!", ["Kapal itu lewat di jalur merah.", "Keluar dari jalurnya sebelum hitungan habis.", "Kalau sedang memancing, tekan Berlayar dulu."]],
+  squid: ["icon-hook", "Ada yang besar di bawah...", ["Cumi raksasa sedang naik!", "Tekan Berlayar sebelum hitungan habis."]],
+  leak: ["icon-tank", "Perahu bocor!", ["Tahan TIMBA untuk membuang air.", "Pulanglah. Di pelabuhan, perahu diperbaiki gratis.", "Kamu bisa menekan Pulang sambil menahan TIMBA."]],
 };
 
 export function openLesson(save, id, whenClosed) {

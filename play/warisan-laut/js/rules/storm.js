@@ -2,6 +2,7 @@
 //
 // save.trip.storm is null (no storm today), or { startsAt, y, isNear }.
 //   y is null while it waits. Then it is the lower edge of the clouds on the map.
+import { activeDanger } from "./dangers.js";
 import { distance } from "./sea.js";
 import { upgradeValue } from "./home.js";
 
@@ -37,8 +38,8 @@ export function tickStorm(save, isBusy, seconds, config) {
 
   if (storm.y === null) {
     const isFarOut = distance(trip, config.harbour) >= config.storm.minDistance;
-    // Never two dangers at once: no storm for somebody who is already short of gas.
-    if (trip.seconds < storm.startsAt || !isFarOut || isBusy || trip.warnings > 0) return [];
+    // Never two dangers at once, and an empty tank is a danger too.
+    if (activeDanger(save) || trip.seconds < storm.startsAt || !isFarOut || isBusy || trip.warnings > 0) return [];
     storm.y = trip.y - config.storm.headStart * stormSpeed(save, config);
     return ["storm-warning"];
   }

@@ -42,3 +42,15 @@ Closing the page at sea; damaged or blocked storage; strange names (empty, long,
 - **Throwing:** hold LEMPAR to throw farther. The camera zooms out for long throws. TURUN and NAIK move the hook, and SENTAK! sets it when a fish bites. The shadows are the real fish: rare ones live farther away and deeper. Pulling the hook out of the water gives the bait back. Rules: `rules/swarm.js` and `rules/fishing.js`.
 - **Storm:** on some trips (6% on dry days, 25% on rainy days, never in a fisher's first 3 days) clouds roll in from the open sea, at the top of the map. PULANG does not work then: the player steers home by hand. Sailing uses no gas in a storm, so there is only one danger at a time. Escaping gives 2 golden bait. Rules: `rules/storm.js`. Add `#badai` to the address to meet a storm on every trip.
 - **Green bar:** harder, because every early fish was caught almost every time. Better rods now matter.
+
+## More dangers
+
+Never two at once, none in a fisher's first 3 days, always a warning first. About one trip in four that has no storm gets one of the first three, but it only happens if you go to its area at the right time. Numbers: `dangers` and `oldAge` in `config.js`. Rules: `rules/dangers.js`.
+
+- **Whirlpool** (Laut Dalam): pulls slower than the slowest engine. Only 5 seconds in the middle is fatal. PULANG sails around it.
+- **Big ship** (Laut Lepas, night): crosses through the place where you were, 8 seconds after its horn.
+- **Giant squid** (Laut Dalam, night, while anchored): leave within 10 seconds.
+- **Leak**: the second time that the player rams a small rock on one trip. Hold TIMBA and go home. PULANG never hits rocks.
+- **Old age**: after 10 to 13 days the fisher dies in peace while sleeping. Nothing is lost, and the child gets Rp50.000.
+
+To try one, add `#pusaran`, `#kapal`, `#cumi`, `#bocor`, `#tua` or `#badai` to the address and start a trip (for `#tua`: go to sleep). These links also give a little free help, such as gas.

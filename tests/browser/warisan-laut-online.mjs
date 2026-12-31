@@ -207,6 +207,7 @@ const conflict = async ({ newPhone, online, untilOnline }) => {
   await a.buyBait();
   await a.page.waitForSelector("text=Pilih permainan");
   await a.picture("choice");
+  await a.page.waitForTimeout(400); // this window ignores quick taps a bit longer
   await a.press("text=Pakai yang online");
   await a.waitFor((game) => game.save.money === 245000);
   await a.picture("chosen");
@@ -227,6 +228,7 @@ const conflict = async ({ newPhone, online, untilOnline }) => {
   await a.press("text=Teruskan warisan");
   await a.page.waitForSelector("text=Pilih permainan");
   await a.picture("choice-lost");
+  await a.page.waitForTimeout(400); // this window ignores quick taps a bit longer
   await a.press("text=Pakai yang online");
   await a.page.waitForSelector("text=Selamat jalan, Pak Budi");
   await a.picture("still-lost");

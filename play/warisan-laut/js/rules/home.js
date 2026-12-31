@@ -16,20 +16,33 @@ export function cleanName(text, config) {
   return lettersOf(oneLine).slice(0, config.longestName).join("").trim();
 }
 
-export function nameFisher(save, text, config) {
+export function nameFisher(save, text, config, random = Math.random) {
   const name = cleanName(text, config);
   if (!name || save.screen !== "name") return false;
-  save.fisher = { name, generation: save.graves.length + 1, days: 1, caught: 0, best: null };
+  save.fisher = { name, generation: save.graves.length + 1, days: 1, caught: 0, best: null, lifespan: rollLifespan(config, random) };
   save.screen = "home";
   save.isEvening = false;
   return true;
 }
 
-// The cause is "gas" or "storm". Only the unsold fish are lost.
+export function rollLifespan(config, random) {
+  const [shortest, longest] = config.oldAge.days;
+  return shortest + Math.floor(random() * (longest - shortest + 1));
+}
+
+export function isOld(fisher, config) {
+  return fisher.days > fisher.lifespan - config.oldAge.greyDays;
+}
+
+// How a fisher can go. "age" is peaceful: at home, and nothing is lost.
+export const CAUSES = ["gas", "storm", "whirl", "ship", "squid", "leak", "age"];
+
+// After an accident, only the unsold fish are lost.
 export function loseFisher(save, cause) {
   const { name, generation, days, caught, best } = save.fisher;
-  save.graves.push({ name, generation, days, caught, best, day: save.day, fishLost: save.hold.length, cause });
-  save.hold = [];
+  const isPeaceful = cause === "age";
+  save.graves.push({ name, generation, days, caught, best, day: save.day, fishLost: isPeaceful ? 0 : save.hold.length, cause });
+  if (!isPeaceful) save.hold = [];
   save.trip = null;
   save.screen = "lost";
   return ["lost"];
@@ -46,6 +59,12 @@ export function startNextGeneration(save, config, random) {
 
 export function sleep(save, config, random) {
   if (save.screen !== "home" || !save.isEvening) return [];
+  if (save.fisher.days >= save.fisher.lifespan) {
+    loseFisher(save, "age");
+    save.money += config.oldAge.gift; // savings for the child
+    save.stats.elders += 1;
+    return ["passed-away"];
+  }
   save.fisher.days += 1;
   return startMorning(save, config, random);
 }

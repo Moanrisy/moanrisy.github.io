@@ -3,12 +3,14 @@
 //   input.place       where on the screen, in game pixels (null when only a key is held)
 //   input.arrow       which way the arrow keys (or WASD) point, or null
 //   input.reel        1 while TURUN is held (or arrow down), -1 for NAIK (or arrow up), else 0
+//   input.isBailing   TIMBA (or the space bar) is held
 import { toGamePlace } from "./stage.js";
 
-export const input = { isHolding: false, place: null, arrow: null, reel: 0 };
+export const input = { isHolding: false, place: null, arrow: null, reel: 0, isBailing: false };
 
 const fingers = new Set(); // two thumbs may overlap, so we count fingers instead of using true/false
 const reelFingers = new Map(); // finger -> 1 or -1
+const bailFingers = new Set();
 let isKeyHeld = false;
 
 const ARROWS = {
@@ -27,11 +29,13 @@ function update() {
   }
   input.arrow = x || y ? { x, y } : null; // left and right together mean: do not move
   input.reel = [...reelFingers.values()].at(-1) ?? y;
+  input.isBailing = bailFingers.size > 0 || isKeyHeld;
 }
 
 export function letGo() {
   fingers.clear();
   reelFingers.clear();
+  bailFingers.clear();
   heldArrows.clear();
   isKeyHeld = false;
   update();
@@ -59,6 +63,15 @@ export function holdToReel(button, direction) {
   });
 }
 
+// TIMBA must not steer the boat, so its finger is counted apart. That way, one thumb can sail and one can bail.
+export function holdToBail(button) {
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    bailFingers.add(event.pointerId);
+    update();
+  });
+}
+
 window.addEventListener("pointermove", (event) => {
   if (fingers.has(event.pointerId)) input.place = toGamePlace(event);
 });
@@ -66,6 +79,7 @@ for (const name of ["pointerup", "pointercancel"]) {
   window.addEventListener(name, (event) => {
     fingers.delete(event.pointerId);
     reelFingers.delete(event.pointerId);
+    bailFingers.delete(event.pointerId);
     update();
   });
 }

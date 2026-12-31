@@ -68,14 +68,14 @@ small { font-size: calc(var(--u) * 8.6); line-height: 1.2; }
 @keyframes blink { 50% { border-color: var(--red); } }
 
 /* Every wooden button is the same block with another colour. */
-.round, .start, .big, .price, .action {
+.round, .start, .big, .price, .action, .bail {
   --face: var(--wood-light); --edge: var(--wood-dark);
   background: var(--face); color: var(--ink); border: calc(var(--u) * 1) solid var(--ink);
   box-shadow: inset 0 calc(var(--u) * -2) 0 var(--edge), inset 0 calc(var(--u) * 1) 0 rgb(255 255 255 / .45);
 }
 .green { --face: var(--green-light); --edge: var(--green); }
 .red { --face: var(--red); --edge: var(--red-dark); color: #fff; }
-.round:active, .start:active, .big:active, .price:active, .action:active { box-shadow: inset 0 calc(var(--u) * 2) 0 var(--edge); }
+.round:active, .start:active, .big:active, .price:active, .action:active, .bail:active { box-shadow: inset 0 calc(var(--u) * 2) 0 var(--edge); }
 button:disabled { opacity: .5; cursor: default; }
 
 .start {
@@ -111,9 +111,9 @@ button:disabled { opacity: .5; cursor: default; }
 .sea-buttons .bait { width: calc(var(--u) * 32); }
 .sea-buttons .reel { width: calc(var(--u) * 36); }
 .reel.down .pixel { transform: rotate(180deg); }
-.topbar.sea strong.storm { color: var(--red); }
+.topbar.sea strong.alarm { color: var(--red); }
 .go-home.on { --face: var(--yellow); }
-.action { flex: 1; font-size: calc(var(--u) * 16.5); font-weight: 400; padding-bottom: calc(var(--u) * 2); white-space: nowrap; }
+.action, .bail { flex: 1; font-size: calc(var(--u) * 16.5); font-weight: 400; padding-bottom: calc(var(--u) * 2); white-space: nowrap; }
 .action.quiet { --face: #d9d3e0; --edge: #9a93ab; font-size: calc(var(--u) * 12.7); }
 .pulse { animation: pulse .5s ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(1.05); } }

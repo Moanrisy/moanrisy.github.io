@@ -1,5 +1,6 @@
 // The sea from above. The camera follows the boat.
 import { drawArt, drawGlow } from "../art/load-art.js";
+import { drawShipFromAbove, drawWaterInBoat, drawWhirl } from "./dangers.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
 import { drawStormOverSea } from "./storm.js";
@@ -23,6 +24,7 @@ export function drawSail(k, save, config, screen, time, view) {
   k.pushTranslate(-camera.x, -camera.y);
   drawWater(k, config, screen, camera, time);
   drawCoast(k, config, screen, camera, time);
+  drawWhirl(k, trip, config, time);
   for (const spot of trip.spots) if (isVisible(spot, camera, screen)) drawSpot(k, spot, time);
   if (view.sailTarget) drawTarget(k, view.sailTarget, time);
 
@@ -33,6 +35,9 @@ export function drawSail(k, save, config, screen, time, view) {
   for (const thing of things) thing.draw();
 
   box(k, camera.x, camera.y, screen.width, screen.height, look.shade, look.darkness);
+  // Dangers are drawn over the darkness of the night, because you must always see them.
+  drawShipFromAbove(k, trip, config, time);
+  drawWaterInBoat(k, trip, time);
   if (look.isNight) {
     drawGlow(k, trip.x, trip.y, 34);
     drawGlow(k, config.harbour.x + 30, config.harbour.y + 10, 26);

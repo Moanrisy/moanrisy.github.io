@@ -1,7 +1,10 @@
 // Sailing: moving the boat, using gas, anchoring and docking.
 import { distance, makeSpots, spotAt } from "./sea.js";
 import { upgradeValue } from "./home.js";
+import { rollDanger } from "./dangers.js";
+import { hitRocks } from "./leak.js";
 import { isStormy, rollStorm } from "./storm.js";
+import { eyeOf } from "./whirlpool.js";
 
 export function startTrip(save, config, random) {
   const { harbour } = config;
@@ -13,8 +16,18 @@ export function startTrip(save, config, random) {
     isAnchored: false,
     spots: makeSpots(config, random),
     storm: rollStorm(save, config, random), // null on most days
+    danger: null, // see dangers.js
+    leak: null,
+    bumps: 0,
+    isTouching: false,
     warnings: 0, // 0 = none yet, 1 = "turn back soon", 2 = stopped at the last safe moment
   };
+  save.trip.danger = rollDanger(save, config, random);
+  if (save.trip.danger?.kind === "whirl") {
+    // Fish do not live in a whirlpool, and nobody should be invited to go there.
+    const safe = config.dangers.whirl.radius + config.spots.radius;
+    save.trip.spots = save.trip.spots.filter((spot) => distance(spot, save.trip.danger) > safe);
+  }
   save.screen = "sea";
   save.stats.trips += 1;
   return ["start"];
@@ -24,7 +37,7 @@ export function startTrip(save, config, random) {
 export function gasToGetHome(trip, config) {
   let way = distance(trip, config.harbour) - config.harbour.radius;
   if (way <= 0) return 0;
-  for (const island of config.islands) {
+  for (const island of [...config.islands, ...eyeOf(trip, config)]) {
     const edge = island.radius + config.boat.radius;
     // Half a circle is longer than the straight line through it by (pi - 2) times the radius.
     if (distanceToWay(island, trip, config.harbour) < edge) way += (Math.PI - 2) * edge;
@@ -64,6 +77,8 @@ export function sail(save, target, seconds, config) {
   const goal = reachableTarget(target, config);
   // The wind of a storm pushes the boat: no gas used, and no stop at the last safe moment.
   const isPushed = isStormy(save);
+  const isAutopilot = target === config.harbour;
+  const obstacles = isAutopilot ? [...config.islands, ...eyeOf(trip, config)] : config.islands;
   const way = upgradeValue(save, "engine", config) * seconds;
   let left = isPushed ? way : Math.min(way, save.gas);
   // Short steps, so a slow phone cannot make the boat jump through a rock.
@@ -73,7 +88,8 @@ export function sail(save, target, seconds, config) {
       break;
     }
     const step = Math.min(left, 2);
-    const moved = moveStep(trip, goal, step, config);
+    const moved = moveStep(trip, goal, step, obstacles, config);
+    if (!isAutopilot) events.push(...hitRocks(save, goal, config));
     left -= step;
     if (isPushed) continue;
     save.gas = Math.max(0, save.gas - moved); // pushing against the shore uses no gas
@@ -101,7 +117,7 @@ export function sail(save, target, seconds, config) {
 
 // Check on every move, not only when sailing away: sailing sideways also uses up the spare gas.
 // PULANG steers straight to the harbour, so it never needs to be stopped.
-function isLastChance(save, target, config) {
+export function isLastChance(save, target, config) {
   if (target === config.harbour || save.trip.warnings === 2) return false;
   return save.gas <= gasToGetHome(save.trip, config) + config.gas.lastChance;
 }
@@ -126,12 +142,12 @@ function keepInSea(place, config) {
   return place;
 }
 
-function moveStep(trip, goal, step, config) {
+function moveStep(trip, goal, step, obstacles, config) {
   const before = { x: trip.x, y: trip.y };
   const gap = distance(trip, goal);
   let direction = { x: (goal.x - trip.x) / gap, y: (goal.y - trip.y) / gap };
 
-  for (const island of config.islands) {
+  for (const island of obstacles) {
     const edge = island.radius + config.boat.radius;
     const toIsland = { x: island.x - trip.x, y: island.y - trip.y };
     const islandGap = Math.hypot(toIsland.x, toIsland.y);

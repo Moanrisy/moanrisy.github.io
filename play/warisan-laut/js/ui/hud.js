@@ -3,7 +3,9 @@ import { CONFIG } from "../config.js";
 import { seasonOf, timeOfDay } from "../rules/calendar.js";
 import { isBoxFull, usableBait } from "../rules/fishing.js";
 import { upgradeValue } from "../rules/home.js";
-import { isStormy, secondsToStorm } from "../rules/storm.js";
+import { activeDanger } from "../rules/dangers.js";
+import { isInShipLane } from "../rules/night-dangers.js";
+import { secondsToStorm } from "../rules/storm.js";
 import { currentSpot, gasStatus, gasToGetHome, isInHarbour } from "../rules/voyage.js";
 import { harbourLayout } from "../scenes/harbour.js";
 import { SCREEN } from "../stage.js";
@@ -108,6 +110,8 @@ export function showSeaHud(save, actions) {
   parts.down = roundButton("reel down", "icon-compass-arrow", "Turun", null);
   parts.up = roundButton("reel", "icon-compass-arrow", "Naik", null);
   actions.connectReel(parts.down, parts.up);
+  parts.bail = el("button", { class: "bail red" }, "TIMBA");
+  actions.connectBail(parts.bail);
   // pointerdown and not click: a bite needs a fast answer, and holding must start at once.
   parts.action = el("button", { class: "action" }, parts.main);
   actions.connectAction(parts.action);
@@ -119,7 +123,7 @@ export function showSeaHud(save, actions) {
       el("button", { class: "count", "aria-label": "Kotak ikan", onclick: actions.box }, icon("icon-box"), parts.box),
       soundButton(save, actions),
     ),
-    el("div", { class: "sea-buttons" }, parts.home, parts.lift, parts.bait, parts.down, parts.up, parts.action),
+    el("div", { class: "sea-buttons" }, parts.home, parts.lift, parts.bait, parts.down, parts.up, parts.action, parts.bail),
   );
 }
 
@@ -129,9 +133,10 @@ export function updateSeaHud(save, session, view) {
   const tank = upgradeValue(save, "tank", CONFIG);
   const needed = gasToGetHome(trip, CONFIG);
   setPicture(parts.time, `icon-${timeOfDay(trip.seconds, CONFIG)}`);
-  const isStorm = isStormy(save);
-  setText(parts.area, isStorm ? `Badai ${Math.ceil(secondsToStorm(save, CONFIG))} dtk` : view.areaName);
-  setClass(parts.area, isStorm ? "storm" : "");
+  const danger = activeDanger(save);
+  const isStorm = danger === "storm";
+  setText(parts.area, dangerText(save, danger) ?? view.areaName);
+  setClass(parts.area, danger ? "alarm" : "");
   setText(parts.box, `${save.hold.length}/${upgradeValue(save, "box", CONFIG)}`);
   parts.gasFill.style.width = `${Math.min(100, (save.gas / tank) * 100).toFixed(1)}%`;
   parts.gasMark.style.left = `${Math.min(100, (needed / tank) * 100).toFixed(1)}%`;
@@ -141,12 +146,15 @@ export function updateSeaHud(save, session, view) {
   const isHome = isInHarbour(trip, CONFIG);
   parts.home.hidden = trip.isAnchored;
   const isLineOut = session.phase === "waiting" || session.phase === "bite";
-  // In a storm you must be able to leave at once, even with a fish on the line.
-  parts.lift.hidden = !trip.isAnchored || (isLineOut && !isStorm);
-  parts.lift.disabled = session.phase === "reeling" && !isStorm;
-  setClass(parts.lift, `round lift ${isStorm ? "red pulse" : ""}`);
+  // In danger you must be able to leave at once, even with a fish on the line.
+  parts.lift.hidden = !trip.isAnchored || (isLineOut && !danger);
+  parts.lift.disabled = session.phase === "reeling" && !danger;
+  setClass(parts.lift, `round lift ${danger ? "red pulse" : ""}`);
+  parts.bail.hidden = danger !== "leak";
+  parts.action.hidden = danger === "leak"; // no fishing now, the boat must go home
+  setClass(parts.bail, `bail red ${trip.leak?.water > 0.5 ? "pulse" : ""}`);
   parts.bait.hidden = !trip.isAnchored || isLineOut;
-  parts.down.hidden = parts.up.hidden = !isLineOut || isStorm;
+  parts.down.hidden = parts.up.hidden = !isLineOut || Boolean(danger);
   parts.bait.disabled = session.phase !== "ready";
   setText(parts.homeText, isStorm ? "Rumah" : isHome ? "Sandar" : view.isGoingHome ? "Berhenti" : "Pulang");
   const mustGoHome = !isStorm && gasStatus(save, CONFIG) !== "ok" && !view.isGoingHome;
@@ -162,6 +170,18 @@ export function updateSeaHud(save, session, view) {
   const [text, look] = mainButton(save, session, trip, isOnSpot, bait);
   setText(parts.main, text);
   setClass(parts.action, `action ${look}`);
+}
+
+// The countdown stands where the name of the area normally is.
+function dangerText(save, danger) {
+  const { trip } = save;
+  const left = (seconds) => `${Math.max(0, Math.ceil(seconds - trip.danger.age))} dtk`;
+  if (danger === "storm") return `Badai ${Math.ceil(secondsToStorm(save, CONFIG))} dtk`;
+  if (danger === "leak") return `Air ${Math.round(trip.leak.water * 100)}%`;
+  if (danger === "whirl") return "Pusaran!";
+  if (danger === "squid") return `Cumi ${left(CONFIG.dangers.squid.attackSeconds)}`;
+  if (danger === "ship") return isInShipLane(save, CONFIG) ? `Kapal ${left(CONFIG.dangers.ship.warnSeconds)}` : "Kapal lewat";
+  return null;
 }
 
 function mainButton(save, session, trip, isOnSpot, bait) {

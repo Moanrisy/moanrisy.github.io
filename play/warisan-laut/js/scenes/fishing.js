@@ -2,6 +2,8 @@
 import { drawArt, drawGlow, sizeOf } from "../art/load-art.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { areaAt } from "../rules/sea.js";
+import { isOld } from "../rules/home.js";
+import { drawDangerFromSide } from "./dangers.js";
 import { drawMinigame } from "./minigame-view.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
@@ -52,7 +54,7 @@ export function drawFishing(k, save, session, config, screen, time, view) {
   const bob = Math.sin(time * 1.7) * 1.5;
   drawArt(k, `boat-side-big-${save.upgrades.engine}`, BOAT_X, surface + 11 + bob);
   drawAnchorRope(k, surface, sea, bob);
-  drawFisherAndLine(k, session, surface, bob, time, sea, config);
+  drawFisherAndLine(k, session, surface, bob, time, sea, config, isOld(save.fisher, config) ? "-old" : "");
   drawWaveLine(k, surface, sea, time, area);
   k.popTransform();
 
@@ -60,6 +62,7 @@ export function drawFishing(k, save, session, config, screen, time, view) {
   if (look.isNight) drawGlow(k, (BOAT_X + 10) * zoom, surface - 14 * zoom, 40 * zoom);
   if (save.weather === "hujan") rain(k, { width: screen.width, height: surface }, time);
 
+  drawDangerFromSide(k, save.trip, config, surface, screen, time);
   drawStormInSky(k, save, config, surface, screen, time);
 
   if (session.phase === "bite") drawAlert(k, surface, zoom, session);
@@ -180,14 +183,14 @@ const POSES = {
 const CAST_BACK = { hands: [-10, -16], tip: [-22, -38] };
 const CAST_FORWARD = { hands: [9, -15], tip: [34, -22] };
 
-function drawFisherAndLine(k, session, surface, bob, time, sea, config) {
+function drawFisherAndLine(k, session, surface, bob, time, sea, config, look) {
   const feet = { x: BOAT_X + 8, y: surface - 4 + bob };
   const isCasting = session.phase === "waiting" && session.seconds < config.fishing.castSeconds;
   const castPart = Math.min(1, session.seconds / config.fishing.castSeconds);
   const isBack = session.phase === "charging"; // hold the rod back until the finger lifts
   const pose = isBack ? CAST_BACK : isCasting ? CAST_FORWARD : POSES[session.phase];
-  if (isBack || isCasting) drawArt(k, "fisher-cast", feet.x, feet.y, { frame: isBack ? 0 : 1 });
-  else drawArt(k, pose.sprite, feet.x, feet.y, { frame: time * pose.speed });
+  if (isBack || isCasting) drawArt(k, `fisher-cast${look}`, feet.x, feet.y, { frame: isBack ? 0 : 1 });
+  else drawArt(k, pose.sprite + look, feet.x, feet.y, { frame: time * pose.speed });
   if (!pose.tip) return;
 
   // The rod: a thick part near the hands and a thin, bending top.
