@@ -9,7 +9,7 @@ const load = (file) => {
 };
 const { CONFIG } = await load("config.js");
 const {
-  newGame, tap, tick, sideFromX, makeRows, makeSchools, startPhase, obstacleChanceFor, chaserSpeedFor, canRestart,
+  newGame, tap, tick, sideFromX, makeRows, makeSchools, startPhase, obstacleChanceFor, chaserSpeedFor, canRestart, weatherFor,
 } = await load("rules.js");
 const { loadBest, saveBest, betterScore } = await load("storage.js");
 
@@ -59,7 +59,7 @@ test("a new phase starts with 4 safe taps, because its road has only just appear
   assert.ok(rows.slice(1, 5).every((r) => r.obstacle === null));
 });
 test("obstacles get more common, up to a limit", () => {
-  assert.equal(obstacleChanceFor(1, CONFIG), 0.3); assert.equal(obstacleChanceFor(100, CONFIG), 0.75);
+  assert.equal(obstacleChanceFor(1, CONFIG), 0.55); assert.equal(obstacleChanceFor(100, CONFIG), 0.85);
 });
 test("driving into an obstacle loses, and later taps do nothing", () => {
   const s = newGame(CONFIG, half);
@@ -86,10 +86,10 @@ test("waiting too long loses", () => {
 });
 test("returning from another app does not jump the chaser", () => {
   const s = newGame(CONFIG, half); s.started = true;
-  tick(s, 60, CONFIG); assert.ok(s.gap > 4.8);
+  tick(s, 60, CONFIG); assert.ok(s.gap > 4.7);
 });
 test("speed rises to a limit", () => {
-  assert.equal(chaserSpeedFor(1, CONFIG), 1.2); assert.equal(chaserSpeedFor(100, CONFIG), 4);
+  assert.equal(chaserSpeedFor(1, CONFIG), 2); assert.equal(chaserSpeedFor(100, CONFIG), 4);
 });
 
 test("day 1 is 5 schools and 500 portions", () => {
@@ -139,6 +139,13 @@ test("rows keep counting across phases, so trees and chickens stay in place", ()
   const lastRow = s.rows.length - 1;
   playPhase(s);
   assert.equal(s.rowsBefore, lastRow);
+});
+test("weather changes every day, and stays the same for delivery and pickup", () => {
+  assert.equal(weatherFor(1, CONFIG), "sunny");
+  for (let day = 1; day < 20; day++) assert.notEqual(weatherFor(day, CONFIG), weatherFor(day + 1, CONFIG));
+  const s = newGame(CONFIG, Math.random);
+  playPhase(s);
+  assert.equal(s.phase, "pickup"); assert.equal(s.day, 1);
 });
 test("pickup only visits schools that received food", () => {
   const s = newGame(CONFIG, Math.random);
