@@ -21,6 +21,12 @@ My games and apps, on a site that works like a console home screen.
 To host a game here, copy its finished build to `play/<id>/` and set `play` to `/play/<id>/`.
 Build without source maps if the code is private. For Nesu Karo Bubble: `npx vite build --sourcemap false`.
 
+## Jangan Basi! leaderboard
+
+- `netlify/functions/jangan-basi-scores.mjs` saves the top 20 in Netlify Blobs. It needs no setup and no password.
+- To block a word or remove a name from the board, add it to a list in `netlify/leaderboard/name-filter.mjs` and publish.
+- If you change the portions in `play/jangan-basi/js/config.js`, change the limits in `netlify/leaderboard/scores.mjs` too.
+
 ## Run it locally
 
 Any static server works, for example `python -m http.server 4545`, then open http://localhost:4545.

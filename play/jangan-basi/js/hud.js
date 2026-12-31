@@ -140,7 +140,7 @@ function drawBanner(k, state, config, view) {
 // The logo is at the top and the help is below the car, so the road between them stays visible.
 function drawTitle(k, config) {
   drawLogo(k, config.screenWidth / 2, 74);
-  drawHowToPlay(k, config, carY(config) + 31);
+  drawHowToPlay(k, config, carY(config) + 24); // leaves space for the buttons below
 }
 
 function drawLogo(k, middle, y) {
@@ -170,14 +170,14 @@ function drawHowToPlay(k, config, y) {
   const middle = width / 2;
   const wave = Math.sin(k.time() * 4);
 
-  box(k, 6, y, width - 12, 62, INK, 10, 0.92);
+  box(k, 6, y, width - 12, 57, INK, 10, 0.92);
   // The two arrows press in turn: left, right, left, right.
   drawTapButton(k, 23, y + 19, -1, 1 + wave * 0.1);
   drawTapButton(k, width - 23, y + 19, 1, 1 - wave * 0.1);
   const pulse = 1 + Math.sin(k.time() * 3) * 0.03;
   write(k, "Tap kiri / kanan", middle, y + 19, 11 * pulse, "center", YELLOW);
-  write(k, "Mampir ke sekolah,", middle, y + 41, 8.5);
-  write(k, "hindari yang lain!", middle, y + 52, 8.5);
+  write(k, "Mampir ke sekolah,", middle, y + 38, 8.5);
+  write(k, "hindari yang lain!", middle, y + 48, 8.5);
 }
 
 function drawTapButton(k, x, y, direction, scale) {

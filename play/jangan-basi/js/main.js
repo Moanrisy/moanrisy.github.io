@@ -11,8 +11,10 @@ import { drawChaser } from "./chaser.js";
 import { drawWeather } from "./weather.js";
 import { startEffect, updateEffects, drawEffects } from "./effects.js";
 import { drawHud } from "./hud.js";
-import { playSound } from "./sound.js";
+import { playSound, setSoundOn, getSpeaker } from "./sound.js";
+import { updateMusic } from "./music.js";
 import { loadBest, saveBest, betterScore } from "./storage.js";
+import { setUpMenu } from "./menu.js";
 
 // ---------- Screen ----------
 
@@ -76,6 +78,8 @@ window.addEventListener("resize", () => {
   const isWaiting = state.day === 1 && state.phase === "deliver" && !state.started;
   if (isWaiting && Math.abs(bestScreenHeight() - config.screenHeight) > 10) window.location.reload();
 });
+
+const menu = setUpMenu({ storage, onSoundChange: setSoundOn });
 
 // ---------- Input ----------
 
@@ -146,11 +150,15 @@ k.onUpdate(() => {
   checkSpeed(seconds);
   react(tick(state, seconds, config), state.side, state.rowsBefore + state.rowIndex);
   updateEffects(view.effects, seconds);
+  const { audio, output } = getSpeaker();
+  updateMusic(audio, output, state);
 
   view.secondsSinceTap += seconds;
   view.secondsSincePhase += seconds;
   if (state.lost) view.secondsSinceLoss += seconds;
   view.canRestart = Boolean(state.lost) && canRestart(view.secondsSinceLoss, config);
+
+  menu.update(state, view.canRestart);
 
   // Move part of the remaining distance each frame: fast at first, then gentle.
   const follow = 1 - Math.exp(-config.cameraSpeed * seconds);
