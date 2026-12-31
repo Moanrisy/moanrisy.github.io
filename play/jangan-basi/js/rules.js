@@ -13,7 +13,7 @@ export function newGame(config, random) {
     rowsBefore: 0, // rows driven in earlier phases
     rowIndex: 0,
     side: "left",
-    started: false, // the chaser waits until the first tap of each phase
+    started: false, // the chaser waits only before the very first tap of the game
     lost: null, // null, "crash" or "caught"
     gap: config.chaser.maxGap, // rows between the car and the chaser
     missStreak: 0, // schools missed in a row
@@ -38,9 +38,7 @@ export function startPhase(state, phase, config, random) {
   state.target = schools.reduce((sum, school) => sum + school.portions, 0);
   state.phasePortions = 0;
   state.rowIndex = 0;
-  state.gap = config.chaser.maxGap;
-  state.missStreak = 0;
-  state.started = false;
+  // `gap`, `missStreak` and `started` stay as they are: the chaser never pauses between phases.
 }
 
 // ---------- Making a day ----------
@@ -154,9 +152,16 @@ export function tick(state, seconds, config) {
   return ["caught"];
 }
 
+// Why did the game end? `obstacle` is the name of the thing in the van's lane.
+export function loseReason(state, obstacle) {
+  if (state.lost === "crash") return obstacle;
+  if (state.lost === "caught") return state.phase === "deliver" ? "cloud" : "flies";
+  return null;
+}
+
 // A short wait, so a fast extra tap does not skip the game-over screen.
-export function canRestart(secondsSinceLoss, config) {
-  return secondsSinceLoss >= config.restartDelay;
+export function canRestart(secondsSincePanel, config) {
+  return secondsSincePanel >= config.restartDelay;
 }
 
 // ---------- Difficulty ----------

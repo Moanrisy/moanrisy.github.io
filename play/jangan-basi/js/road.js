@@ -230,7 +230,8 @@ export function drawRoad(k, state, config, view) {
     const lowest = config.screenHeight + (row?.school ? 42 : 24);
     if (y < -24 || y > lowest) continue;
     if (row?.school) drawSchool(paint, config, state, row, y, i);
-    if (row?.obstacle) drawObstacle(paint, config.laneX[row.obstacle], y, number);
+    const isHit = view.loseReason && i === state.rowIndex && JUMPS_AWAY.includes(view.loseReason);
+    if (row?.obstacle && !isHit) drawObstacle(paint, config.laneX[row.obstacle], y, number);
   }
 }
 
@@ -518,10 +519,19 @@ function drawOmpreng(paint, x, y) {
 // ---------- Obstacles ----------
 
 // Holes are the most common. Each has a thick pale or dark edge, so it stands out in every weather.
-const OBSTACLES = [drawPothole, drawChicken, drawMuddyHole, drawRoadworks, drawChicken, drawPothole, drawCat, drawMuddyHole];
+const OBSTACLES = { hole: drawPothole, chicken: drawChicken, mud: drawMuddyHole, roadworks: drawRoadworks, cat: drawCat };
+const OBSTACLE_ORDER = ["hole", "chicken", "mud", "roadworks", "chicken", "hole", "cat", "mud"];
+
+// The name of the obstacle that the van drives into. lose-scene.js needs it.
+export function obstacleAt(roadRow) {
+  return OBSTACLE_ORDER[pick(roadRow, 6, OBSTACLE_ORDER.length)];
+}
+
+// These jump away when you hit them. Then lose-scene.js draws them, and not the road.
+const JUMPS_AWAY = ["cat", "chicken", "roadworks"];
 
 function drawObstacle(paint, x, y, number) {
-  OBSTACLES[pick(number, 6, OBSTACLES.length)](paint, x, y, number);
+  OBSTACLES[obstacleAt(number)](paint, x, y, number);
 }
 
 function drawPothole(paint, x, y) {

@@ -9,7 +9,7 @@ const load = (file) => {
 };
 const { CONFIG } = await load("config.js");
 const {
-  newGame, tap, tick, sideFromX, makeRows, makeSchools, startPhase, obstacleChanceFor, chaserSpeedFor, canRestart, weatherFor,
+  newGame, tap, tick, sideFromX, makeRows, makeSchools, startPhase, obstacleChanceFor, chaserSpeedFor, canRestart, weatherFor, loseReason,
 } = await load("rules.js");
 const { loadBest, saveBest, betterScore } = await load("storage.js");
 
@@ -59,7 +59,7 @@ test("a new phase starts with 4 safe taps, because its road has only just appear
   assert.ok(rows.slice(1, 5).every((r) => r.obstacle === null));
 });
 test("obstacles get more common, up to a limit", () => {
-  assert.equal(obstacleChanceFor(1, CONFIG), 0.55); assert.equal(obstacleChanceFor(100, CONFIG), 0.85);
+  assert.equal(obstacleChanceFor(1, CONFIG), 0.6); assert.equal(obstacleChanceFor(100, CONFIG), 0.9);
 });
 test("driving into an obstacle loses, and later taps do nothing", () => {
   const s = newGame(CONFIG, half);
@@ -86,10 +86,10 @@ test("waiting too long loses", () => {
 });
 test("returning from another app does not jump the chaser", () => {
   const s = newGame(CONFIG, half); s.started = true;
-  tick(s, 60, CONFIG); assert.ok(s.gap > 4.7);
+  tick(s, 60, CONFIG); assert.ok(s.gap > 4.6);
 });
 test("speed rises to a limit", () => {
-  assert.equal(chaserSpeedFor(1, CONFIG), 2.4); assert.equal(chaserSpeedFor(100, CONFIG), 4.2);
+  assert.equal(chaserSpeedFor(1, CONFIG), 2.6); assert.equal(chaserSpeedFor(100, CONFIG), 4.6);
 });
 
 test("day 1 is 5 schools and 500 portions", () => {
@@ -127,7 +127,6 @@ test("delivery, pickup, then a new day, without stopping", () => {
   const s = newGame(CONFIG, Math.random);
   playPhase(s);
   assert.equal(s.phase, "pickup"); assert.equal(s.target, 500); assert.equal(s.totalPortions, 500);
-  assert.equal(s.gap, 5); assert.equal(s.started, false);
   playPhase(s);
   assert.equal(s.phase, "deliver"); assert.equal(s.day, 2);
   assert.equal(s.totalPortions, 500); // ompreng are not counted as portions
@@ -139,6 +138,28 @@ test("rows keep counting across phases, so trees and chickens stay in place", ()
   const lastRow = s.rows.length - 1;
   playPhase(s);
   assert.equal(s.rowsBefore, lastRow);
+});
+test("the chaser never pauses or moves away when a phase or a day changes", () => {
+  const s = newGame(CONFIG, Math.random);
+  for (const nextPhase of ["pickup", "deliver", "pickup"]) {
+    // Stand just before the last school, with the chaser close behind.
+    s.rowIndex = s.rows.length - 2; s.started = true; s.gap = 1;
+    const { school } = s.rows.at(-1);
+    s.served = [school];
+    tap(s, school.side, CONFIG, Math.random);
+    assert.equal(s.phase, nextPhase);
+    assert.equal(s.gap, 3); // 1, plus the step, plus the school. Not back to the maximum.
+    assert.equal(s.started, true);
+    tick(s, 0.1, CONFIG);
+    assert.ok(s.gap < 3);
+  }
+});
+test("the game knows why you lost", () => {
+  assert.equal(loseReason({ lost: "crash", phase: "deliver" }, "cat"), "cat");
+  assert.equal(loseReason({ lost: "crash", phase: "pickup" }, "chicken"), "chicken");
+  assert.equal(loseReason({ lost: "caught", phase: "deliver" }, "cat"), "cloud");
+  assert.equal(loseReason({ lost: "caught", phase: "pickup" }, null), "flies");
+  assert.equal(loseReason({ lost: null, phase: "deliver" }, "cat"), null);
 });
 test("weather changes every day, and stays the same for delivery and pickup", () => {
   assert.equal(weatherFor(1, CONFIG), "sunny");

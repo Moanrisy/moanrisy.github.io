@@ -15,14 +15,14 @@ export const CONFIG = {
   // Road
   safeStartRows: 5, // no obstacles in rows 0 to 4, because a new phase's road has only just appeared
   rowsBetweenSchools: 6,
-  obstacleChance: { start: 0.55, perDay: 0.05, max: 0.85 },
+  obstacleChance: { start: 0.6, perDay: 0.05, max: 0.9 },
 
   // Schools
   schools: { firstDay: 5, min: 4, max: 9 },
   portions: { firstDay: 100, min: 50, max: 300, step: 50 },
 
   // Chaser: the basi cloud, or the flies. Distances are in rows, speeds in rows per second.
-  chaser: { maxGap: 5, startSpeed: 2.4, speedPerDay: 0.3, maxSpeed: 4.2, reachBonus: 1, missPenalty: 1.5 },
+  chaser: { maxGap: 5, startSpeed: 2.6, speedPerDay: 0.35, maxSpeed: 4.6, reachBonus: 1, missPenalty: 1.5 },
 
   // One weather per day, in this order, then from the start again. It only changes the look.
   weather: ["sunny", "rain", "windy", "fog", "storm"],
@@ -31,5 +31,7 @@ export const CONFIG = {
   longestFrame: 0.1, // see tick() in rules.js
   slowFrame: 1 / 35, // fewer than 35 frames per second on average counts as a slow phone
   bannerSeconds: 1,
+  loseSceneSeconds: 1.9, // the short animation that shows why you lost
+  skipSceneAfter: 0.5, // from this moment a tap skips the animation
   restartDelay: 0.8, // long enough that fast tapping does not skip your score
 };

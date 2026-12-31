@@ -3,15 +3,16 @@
 //   a frame -> rules.js moves the chaser -> the drawing files show the state
 import kaplay from "../lib/kaplay.js";
 import { CONFIG } from "./config.js";
-import { newGame, tap, tick, canRestart, weatherFor } from "./rules.js";
+import { newGame, tap, tick, canRestart, weatherFor, loseReason } from "./rules.js";
 import { listenForTaps } from "./input.js";
-import { drawRoad } from "./road.js";
+import { drawRoad, obstacleAt } from "./road.js";
+import { drawLoseScene } from "./lose-scene.js";
 import { drawCar } from "./car.js";
 import { drawChaser } from "./chaser.js";
 import { drawWeather } from "./weather.js";
 import { startEffect, updateEffects, drawEffects } from "./effects.js";
 import { drawHud } from "./hud.js";
-import { playSound, setSoundOn, getSpeaker } from "./sound.js";
+import { playSound, playLoseSound, stopLoseSound, setSoundOn, getSpeaker } from "./sound.js";
 import { updateMusic } from "./music.js";
 import { loadBest, saveBest, betterScore } from "./storage.js";
 import { setUpMenu } from "./menu.js";
@@ -57,6 +58,8 @@ function freshView(best) {
     secondsSinceTap: 1,
     secondsSincePhase: 0,
     secondsSinceLoss: 0,
+    secondsSincePanel: 0, // the game-over panel comes after the losing scene
+    loseReason: null, // "cat", "cloud" and so on
     popup: null,
     effects: [], // short animations, see effects.js
     weather: weatherFor(1, config),
@@ -67,6 +70,7 @@ function freshView(best) {
 }
 
 function restart() {
+  stopLoseSound();
   game.state = newGame(config, Math.random);
   game.view = freshView(game.view.best); // kept here too, in case the browser blocks storage
 }
@@ -86,7 +90,8 @@ const menu = setUpMenu({ storage, onSoundChange: setSoundOn });
 listenForTaps((side) => {
   const { state, view } = game;
   if (state.lost) {
-    if (canRestart(view.secondsSinceLoss, config)) restart();
+    if (canRestart(view.secondsSincePanel, config)) restart();
+    else if (view.secondsSinceLoss > config.skipSceneAfter) view.secondsSinceLoss = Math.max(view.secondsSinceLoss, config.loseSceneSeconds);
     return;
   }
 
@@ -128,6 +133,8 @@ function finish() {
   view.best = betterScore(score, view.best);
   saveBest(storage, view.best);
   view.secondsSinceLoss = 0;
+  view.loseReason = loseReason(state, obstacleAt(state.rowsBefore + state.rowIndex));
+  playLoseSound(view.loseReason);
   k.shake(6);
 }
 
@@ -156,7 +163,8 @@ k.onUpdate(() => {
   view.secondsSinceTap += seconds;
   view.secondsSincePhase += seconds;
   if (state.lost) view.secondsSinceLoss += seconds;
-  view.canRestart = Boolean(state.lost) && canRestart(view.secondsSinceLoss, config);
+  view.secondsSincePanel = Math.max(0, view.secondsSinceLoss - config.loseSceneSeconds);
+  view.canRestart = canRestart(view.secondsSincePanel, config);
 
   menu.update(state, view.canRestart);
 
@@ -179,6 +187,7 @@ k.onDraw(() => {
   drawCar(k, state, config, view);
   drawEffects(k, state, config, view, "air");
   drawChaser(k, state, config, view);
+  drawLoseScene(k, state, config, view);
   if (!speedCheck.skipWeather) drawWeather(k, state, config, view);
   drawHud(k, state, config, view);
 });

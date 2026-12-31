@@ -3,6 +3,8 @@
 // How it works: time is cut into small steps, 16 steps in one bar. On every frame we plan the
 // steps of the next moment, and the browser plays them at exactly the right time.
 
+import { playTone, playDrum, playNoise } from "./instruments.js";
+
 const TEMPO = { start: 116, perDay: 5, max: 160 }; // beats per minute; 4 steps are one beat
 const PLAN_AHEAD = 0.3; // seconds. Longer than one slow frame, so the music never stumbles.
 const STEPS_PER_BAR = 16;
@@ -46,8 +48,14 @@ const player = { step: 0, nextTime: 0, song: null };
 // Call this on every frame. `audio` is null while sound is off or not allowed yet.
 export function updateMusic(audio, output, state) {
   if (!audio || !state.started || state.lost) {
+    // Some notes are already planned. Silence them too, so you can hear why you lost.
+    if (player.song && output) output.gain.setTargetAtTime(0, output.context.currentTime, 0.02);
     player.song = null; // the next game starts at the beginning of the tune
     return;
+  }
+  if (!player.song) {
+    output.gain.cancelScheduledValues(0);
+    output.gain.setValueAtTime(1, audio.currentTime);
   }
   if (player.song !== state.phase) {
     player.song = state.phase;
@@ -101,53 +109,6 @@ function playBell(audio, output, pitch, time) {
   playTone(audio, output, "sine", pitch * 2, time, 0.34, 0.16);
   playTone(audio, output, "triangle", pitch, time, 0.22, 0.1);
   playTone(audio, output, "sine", pitch * 5.4, time, 0.07, 0.03);
-}
-
-function playTone(audio, output, shape, pitch, time, seconds, volume) {
-  const tone = audio.createOscillator();
-  tone.type = shape;
-  tone.frequency.value = pitch;
-  tone.connect(fadingVolume(audio, output, time, seconds, volume));
-  tone.start(time);
-  tone.stop(time + seconds);
-}
-
-// A drum skin: the pitch falls very fast.
-function playDrum(audio, output, fromPitch, toPitch, time, seconds, volume) {
-  const tone = audio.createOscillator();
-  tone.frequency.setValueAtTime(fromPitch, time);
-  tone.frequency.exponentialRampToValueAtTime(toPitch, time + seconds);
-  tone.connect(fadingVolume(audio, output, time, seconds, volume));
-  tone.start(time);
-  tone.stop(time + seconds);
-}
-
-// Random noise, short and high, sounds like rice in a shaker.
-let noise = null;
-function playNoise(audio, output, time, seconds, volume) {
-  if (noise?.sampleRate !== audio.sampleRate) {
-    noise = audio.createBuffer(1, audio.sampleRate * 0.1, audio.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  }
-  const source = audio.createBufferSource();
-  source.buffer = noise;
-  const onlyHigh = audio.createBiquadFilter();
-  onlyHigh.type = "highpass";
-  onlyHigh.frequency.value = 6000;
-  source.connect(onlyHigh).connect(fadingVolume(audio, output, time, seconds, volume));
-  source.start(time);
-  source.stop(time + seconds);
-}
-
-function fadingVolume(audio, output, time, seconds, volume) {
-  const fade = audio.createGain();
-  // A tiny rise at the start prevents a click.
-  fade.gain.setValueAtTime(0.0001, time);
-  fade.gain.linearRampToValueAtTime(volume, time + 0.005);
-  fade.gain.exponentialRampToValueAtTime(0.0001, time + seconds);
-  fade.connect(output);
-  return fade;
 }
 
 export { SONGS };

@@ -21,12 +21,13 @@ const WEATHER_LINE = {
 
 export function drawHud(k, state, config, view) {
   if (view.popup) drawPopup(k, config, view.popup);
-  if (state.lost) darkenRoad(k, config, view);
-  else drawMessage(k, state, config, view);
+  const showsPanel = view.secondsSincePanel > 0; // first the losing scene, then the panel
+  if (showsPanel) darkenRoad(k, config, view);
+  else if (!state.lost) drawMessage(k, state, config, view);
 
   // The bar comes after the banner, so the banner seems to slide out from behind it.
   drawTopBar(k, state, config, view);
-  if (state.lost) drawGameOver(k, state, config, view);
+  if (showsPanel) drawGameOver(k, state, config, view);
 }
 
 // ---------- Top bar ----------
@@ -189,29 +190,29 @@ function drawTapButton(k, x, y, direction, scale) {
 // ---------- Game over ----------
 
 function darkenRoad(k, config, view) {
-  const opacity = 0.45 * Math.min(1, view.secondsSinceLoss / 0.3);
+  const opacity = 0.45 * Math.min(1, view.secondsSincePanel / 0.3);
   box(k, 0, 0, config.screenWidth, config.screenHeight, INK, 0, opacity);
 }
 
 function drawGameOver(k, state, config, view) {
   const middle = config.screenWidth / 2;
   const centerY = 122;
-  const scale = popOut(view.secondsSinceLoss / 0.35);
+  const scale = popOut(view.secondsSincePanel / 0.35);
 
   // Inside this transform, (0, 0) is the middle of the panel. That makes it grow from its middle.
   k.pushTransform();
   k.pushTranslate(middle, centerY);
   k.pushScale(scale, scale);
 
-  const { text, color } = lossReason(state);
+  const { text, size, color } = LOSE_TITLES[view.loseReason];
   box(k, -79, -69, 158, 148, "#14142a", 14, 0.5); // shadow
   box(k, -79, -73, 158, 148, WHITE, 14);
   box(k, -76, -70, 152, 142, INK, 11);
   box(k, -76, -70, 152, 38, color, [11, 11, 0, 0]);
-  write(k, text, 0, -51, 22, "center", INK);
+  write(k, text, 0, -51, size, "center", INK);
 
   // The number counts up, so your result feels like a reward.
-  const counted = Math.min(1, view.secondsSinceLoss / 0.7);
+  const counted = Math.min(1, view.secondsSincePanel / 0.7);
   drawResult(k, "HARI", state.day, -68, 44);
   drawResult(k, "PORSI", Math.round(state.totalPortions * counted), -18, 86);
   drawBest(k, view);
@@ -219,11 +220,15 @@ function drawGameOver(k, state, config, view) {
   k.popTransform();
 }
 
-function lossReason(state) {
-  if (state.lost === "crash") return { text: "Nabrak!", color: RED };
-  if (state.phase === "deliver") return { text: "Basi!", color: "#b7e34b" };
-  return { text: "Kena lalat!", color: "#b9a7e8" };
-}
+const LOSE_TITLES = {
+  cat: { text: "Dicakar kucing!", size: 14.5, color: "#ffb066" },
+  chicken: { text: "Kena ayam!", size: 19, color: "#fff3d6" },
+  hole: { text: "Masuk lubang!", size: 16, color: RED },
+  mud: { text: "Masuk lumpur!", size: 16, color: "#d9a066" },
+  roadworks: { text: "Kena proyek!", size: 17, color: RED },
+  cloud: { text: "Basi!", size: 22, color: "#b7e34b" },
+  flies: { text: "Dibawa lalat!", size: 17, color: "#b9a7e8" },
+};
 
 function drawResult(k, label, number, x, width) {
   box(k, x, -26, width, 38, "#3a3b5c", 7);

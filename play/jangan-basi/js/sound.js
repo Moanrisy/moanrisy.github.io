@@ -1,11 +1,11 @@
+import { LOSE_SOUNDS } from "./lose-sounds.js";
+
 // Short sounds made with code, so there are no sound files to download.
 // Each note is [pitch, start time in seconds, wave shape]. A higher pitch number sounds higher.
 const NOTES = {
   "hop": [[300, 0, "triangle"]],
   "school-reached": [[523, 0, "square"], [784, 0.07, "square"]],
   "school-missed": [[220, 0, "square"], [165, 0.09, "square"]],
-  "crash": [[140, 0, "sawtooth"], [90, 0.08, "sawtooth"], [60, 0.18, "sawtooth"]],
-  "caught": [[330, 0, "sawtooth"], [247, 0.12, "sawtooth"], [165, 0.24, "sawtooth"]],
   "pickup-start": [[392, 0, "square"], [523, 0.09, "square"], [659, 0.18, "square"]],
   "day-start": [[523, 0, "square"], [659, 0.09, "square"], [784, 0.18, "square"], [1047, 0.27, "square"]],
 };
@@ -14,6 +14,8 @@ const NOTE_SECONDS = 0.12;
 
 let audio = null;
 let output = null; // everything goes through here, so one number can silence the game
+let musicOutput = null; // the music has its own volume, so it can stop at once
+let loseOutput = null;
 let isOn = true;
 
 // Phones block sound until the player touches the screen, and only count the moment
@@ -25,6 +27,8 @@ function wakeAudio() {
       output = audio.createGain();
       output.gain.value = isOn ? 1 : 0;
       output.connect(audio.destination);
+      musicOutput = audio.createGain();
+      musicOutput.connect(output);
     }
     if (audio.state !== "running") audio.resume().catch(() => {});
   } catch { /* no audio on this device: play silently */ }
@@ -40,7 +44,7 @@ export function setSoundOn(on) {
 
 // For music.js. The audio is null when nothing can or should be heard.
 export function getSpeaker() {
-  return { audio: isOn && audio?.state === "running" ? audio : null, output };
+  return { audio: isOn && audio?.state === "running" ? audio : null, output: musicOutput };
 }
 
 export function playSound(event) {
@@ -58,4 +62,19 @@ export function playSound(event) {
     note.start(start);
     note.stop(start + NOTE_SECONDS);
   }
+}
+
+// `reason` is a name such as "cat" or "cloud", see loseReason() in rules.js.
+export function playLoseSound(reason) {
+  stopLoseSound();
+  if (!isOn || audio?.state !== "running") return;
+  loseOutput = audio.createGain();
+  loseOutput.connect(output);
+  LOSE_SOUNDS[reason](audio, loseOutput, audio.currentTime + 0.03);
+}
+
+// For players who skip the animation.
+export function stopLoseSound() {
+  loseOutput?.disconnect();
+  loseOutput = null;
 }
