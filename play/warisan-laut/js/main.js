@@ -21,6 +21,7 @@ import { drawHarbour } from "./scenes/harbour.js";
 import { cameraFor, drawSail } from "./scenes/sail.js";
 import { playSound, setEngine, setMusic, setMuted, setRain, setReel } from "./sound.js";
 import { SCREEN, fitStage, hasNewShape, startScale } from "./stage.js";
+import { connectOnline } from "./online/connect.js";
 import { openAchievements, openBox, openCemetery, openCollection } from "./ui/books.js";
 import { el, rupiah } from "./ui/dom.js";
 import { restHud, showHomeHud, showNoHud, showSeaHud, updateSeaHud } from "./ui/hud.js";
@@ -50,8 +51,21 @@ function newView() {
 let isPlayedElsewhere = false;
 
 function keep() {
-  if (!isPlayedElsewhere) writeSave(storage, save);
+  if (isPlayedElsewhere) return;
+  writeSave(storage, save);
+  online.saved(); // does nothing without a family code
 }
+
+const online = connectOnline({ save, storage, isStopped: () => isPlayedElsewhere, canInterrupt, showScreen });
+
+// May the online save change the screen now? `isSafe`: this phone has nothing new that could be lost.
+function canInterrupt(isSafe) {
+  if (document.querySelector(".panel.family")) return true;
+  if (save.screen === "lost") return isSafe;
+  if (save.screen === "name") return !document.querySelector("input")?.value && document.activeElement?.tagName !== "INPUT";
+  return !isPanelOpen() && !(save.screen === "sea" && (isBusyFishing() || isStormy(save) || input.isHolding));
+}
+
 // Phones can close a page without warning, so save when it is hidden.
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
@@ -115,7 +129,7 @@ function showScreen() {
     else showLessonOnce(save.trip.isAnchored ? "fish" : "sail");
   } else {
     showNoHud();
-    if (save.screen === "name") openNameForm(save, nameChosen);
+    if (save.screen === "name") openNameForm(save, nameChosen, () => online.openJoin(showScreen));
     if (save.screen === "lost") openLostStory(save, continueFamily);
   }
   keep();
@@ -179,6 +193,7 @@ const homeActions = {
   collection: openMenu(() => openCollection(save, refreshHome)),
   achievements: openMenu(() => openAchievements(save, refreshHome)),
   cemetery: openMenu(() => openCemetery(save, refreshHome)),
+  family: openMenu(() => online.openPanel(refreshHome)),
   toggleSound,
 };
 
@@ -455,3 +470,4 @@ document.getElementById("loading").remove();
 setMuted(save.isMuted);
 showScreen();
 checkAchievements(); // the page may have closed just before a prize was given
+online.start();

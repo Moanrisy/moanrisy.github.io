@@ -1,0 +1,25 @@
+/* The windows and buttons of the online save. */
+.family-button {
+  position: absolute; right: calc(var(--u) * 4); bottom: calc(100% + var(--u) * 5); display: flex; align-items: center; gap: calc(var(--u) * 2);
+  min-height: calc(var(--u) * 21); padding: 0 calc(var(--u) * 4) calc(var(--u) * 2); font-size: calc(var(--u) * 8.9);
+}
+/* Stay high, because the phone keyboard covers the lower half. */
+.family-shade { align-items: start; }
+.family { text-align: center; }
+.family-code {
+  display: block; margin: calc(var(--u) * 4) 0; padding: calc(var(--u) * 3) 0 calc(var(--u) * 4); font-size: calc(var(--u) * 25); line-height: 1; letter-spacing: .04em;
+  background: #fff; border: calc(var(--u) * 1) dashed var(--wood-dark); user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
+}
+.family-message { min-height: 1.1em; }
+.family input { text-transform: uppercase; }
+.family input::placeholder { color: #b9a58a; }
+.note { color: #6b4a3a; }
+.quiet-link { width: 100%; min-height: calc(var(--u) * 20); color: #6b4a3a; text-decoration: underline; }
+.copy-card {
+  display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 1) calc(var(--u) * 3); align-items: center; text-align: left;
+  margin-top: calc(var(--u) * 5); padding: calc(var(--u) * 3) calc(var(--u) * 4); background: #ffe8b5; border: calc(var(--u) * .75) solid #dcb878;
+}
+.copy-card small, .copy-card strong { grid-column: 1 / -1; }
+.copy-card small { color: #6b4a3a; }
+.copy-card strong { font-size: calc(var(--u) * 12.7); }
+.copy-card span { display: flex; align-items: center; gap: calc(var(--u) * 1.5); }

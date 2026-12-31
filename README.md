@@ -32,6 +32,15 @@ at phone size and with real touches. The first lines of that file explain how to
 - To block a word or remove a name from the board, add it to a list in `netlify/leaderboard/name-filter.mjs` and publish.
 - If you change the portions in `play/jangan-basi/js/config.js`, change the limits in `netlify/leaderboard/scores.mjs` too.
 
+## Warisan Laut family code
+
+- `netlify/functions/warisan-laut-save.mjs` keeps one save per family code in Netlify Blobs. It needs no setup and no password.
+- The code is the only key: whoever has it can open and change that save. The storage only knows a hash of it.
+- The rules are in `netlify/warisan-laut/family-save.mjs` (server) and `play/warisan-laut/js/online/sync.js` (game).
+- To try it at home, run `node tests/browser/online-server.mjs 4546` and open http://localhost:4546/play/warisan-laut/.
+  It forgets all codes when it stops. For a phone on the same Wi-Fi, set `HOST=0.0.0.0` first.
+- `tests/browser/warisan-laut-online.mjs` plays it with two phones in Chrome.
+
 ## Run it locally
 
 Any static server works, for example `python -m http.server 4545`, then open http://localhost:4545.

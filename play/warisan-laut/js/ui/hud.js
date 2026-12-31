@@ -80,6 +80,7 @@ export function showHomeHud(save, actions) {
       roundButton("", "icon-book", "Koleksi", actions.collection),
       roundButton("", "icon-trophy", "Prestasi", actions.achievements),
       roundButton("", "icon-grave", "Makam", actions.cemetery),
+      el("button", { class: "round family-button", onclick: actions.family }, icon("icon-home"), "Kode Keluarga"),
     ),
   );
 }

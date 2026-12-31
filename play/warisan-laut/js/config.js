@@ -132,4 +132,18 @@ export const CONFIG = {
   longestName: 12,
   longestFrame: 0.1, // after switching apps, pretend only this much time has passed
   autosaveSeconds: 2,
+
+  // The online save with a family code. All times are in seconds, except where it says so.
+  online: {
+    groupSeconds: 4, // wait a moment, so selling and buying become one request
+    restSeconds: 20, // at least this long between two requests
+    firstRetry: 30, // after a failure, wait this long, then twice as long, and so on
+    longestRetry: 300,
+    longestWait: 10, // for an answer from the server
+    lookAgainSeconds: 60, // coming back to the game after this long also checks for another phone
+    mostKnown: 30, // how many unanswered copies we remember
+    copies: 3, // replaced saves that stay on this phone
+    choiceDelay: 0.7, // fast tapping must not choose a copy
+    longestKeepalive: 20000, // characters; browsers refuse more than 64 KB
+  },
 };
