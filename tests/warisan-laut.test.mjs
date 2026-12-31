@@ -10,6 +10,7 @@ import { areaAt, distance, makeSpots, SIGNS } from "../play/warisan-laut/js/rule
 import * as home from "../play/warisan-laut/js/rules/home.js";
 import * as voyage from "../play/warisan-laut/js/rules/voyage.js";
 import * as fishing from "../play/warisan-laut/js/rules/fishing.js";
+import * as storms from "../play/warisan-laut/js/rules/storm.js";
 import { newMinigame, stepMinigame } from "../play/warisan-laut/js/rules/minigame.js";
 import { newSave, readSave, repairSave, writeSave } from "../play/warisan-laut/js/rules/save.js";
 import { unlockAchievements } from "../play/warisan-laut/js/rules/achievements.js";
@@ -204,10 +205,11 @@ test("you can still sail on after the last chance, and only then get lost", () =
 test("a late tap does not throw away the next bait", () => {
   const save = atSea();
   const session = { ...fishing.newSession(), phase: "bite", fishId: "teri", bait: "basic" };
-  assert.deepEqual(fishing.tickFishing(save, session, false, 5, config, seeded()), ["missed"]);
+  assert.deepEqual(fishing.tickFishing(save, session, REST, 5, config, seeded()), ["missed"]);
   assert.deepEqual(fishing.press(save, session, config, seeded()), []);
-  fishing.tickFishing(save, session, false, 1, config, seeded());
-  assert.deepEqual(fishing.press(save, session, config, seeded()), ["cast"]);
+  fishing.tickFishing(save, session, REST, 1, config, seeded());
+  assert.deepEqual(fishing.press(save, session, config, seeded()), []);
+  assert.equal(session.phase, "charging");
 });
 test("no gas at sea ends the trip, but in the harbour it is safe", () => {
   const save = atSea();
@@ -226,6 +228,85 @@ test("you can only dock at home", () => {
   voyage.dock(save, config);
   assert.equal(save.screen, "home");
   assert.ok(save.isEvening);
+});
+
+// ---------- Storm ----------
+function inStorm({ x, y, engine = 0, gas = 600 }) {
+  const save = atSea();
+  save.upgrades.engine = engine;
+  save.gas = gas;
+  Object.assign(save.trip, { x, y, seconds: 100, storm: { startsAt: 0, y: null, isNear: false } });
+  assert.deepEqual(storms.tickStorm(save, false, 1 / 30, config), ["storm-warning"]);
+  return save;
+}
+const onIsland = (place) => config.islands.some((island) => distance(island, place) < island.radius + config.boat.radius);
+
+// A person steers: first surprised, then towards home, but never in a perfectly straight line.
+function flee(save, { surprise, isSailingAway = false, wobble = 0 }) {
+  let least = Infinity;
+  for (let t = 0; t < 120; t += 1 / 30) {
+    const { trip } = save;
+    if (t >= surprise) {
+      const angle = Math.atan2(config.harbour.y - trip.y, config.harbour.x - trip.x) + Math.sin(t * 1.3) * wobble;
+      voyage.sail(save, { x: trip.x + Math.cos(angle) * 100, y: trip.y + Math.sin(angle) * 100 }, 1 / 30, config);
+    } else if (isSailingAway) voyage.sail(save, { x: trip.x, y: trip.y - 100 }, 1 / 30, config);
+    if (voyage.isInHarbour(trip, config)) return { isSafe: true, least };
+    if (storms.tickStorm(save, false, 1 / 30, config).includes("storm-caught")) return { isSafe: false, least };
+    least = Math.min(least, storms.secondsToStorm(save, config));
+  }
+  return { isSafe: false, least };
+}
+test("whoever steers home soon enough always escapes the storm, from everywhere", () => {
+  for (const engine of [0, 3]) for (const player of [
+    { surprise: 4, wobble: 0.6 },
+    { surprise: 3, wobble: 0.6, isSailingAway: true },
+  ]) for (let x = 20; x <= 600; x += 58) for (let y = 60; y <= 1500; y += 72) {
+    if (onIsland({ x, y }) || distance({ x, y }, config.harbour) < config.storm.minDistance) continue;
+    const save = inStorm({ x, y, engine });
+    assert.ok(flee(save, player).isSafe, `caught from ${x},${y} engine ${engine} ${JSON.stringify(player)}`);
+    assert.equal(save.gas, 600); // the wind pushes, so gas cannot run out on the way
+  }
+});
+test("whoever ignores the storm is caught", () => {
+  for (const isSailingAway of [false, true]) {
+    assert.equal(flee(inStorm({ x: 310, y: 900 }), { surprise: 60, isSailingAway }).isSafe, false);
+  }
+});
+test("no storm in the first days, near home, with a fish on the line, or when gas is low", () => {
+  const save = atHome();
+  save.weather = "hujan";
+  for (const [days, expected] of [[config.storm.calmDays, false], [config.storm.calmDays + 1, true]]) {
+    save.fisher.days = days;
+    assert.equal(storms.rollStorm(save, config, () => 0) !== null, expected);
+  }
+  assert.equal(storms.rollStorm(save, config, () => 0.99), null);
+  const tick = (change, isBusy = false) => {
+    const one = atSea();
+    Object.assign(one.trip, { y: 900, seconds: 100, storm: { startsAt: 50, y: null, isNear: false }, ...change });
+    return storms.tickStorm(one, isBusy, 1 / 30, config);
+  };
+  assert.deepEqual(tick({}), ["storm-warning"]);
+  for (const change of [{ seconds: 10 }, { y: 1500 }, { warnings: 1 }, { storm: null }]) assert.deepEqual(tick(change), []);
+  assert.deepEqual(tick({}, true), []);
+});
+test("the storm warns twice, also while you are fishing", () => {
+  const save = inStorm({ x: 310, y: 900 });
+  voyage.dropAnchor(save);
+  const seen = [];
+  while (!seen.includes("storm-caught")) seen.push(...storms.tickStorm(save, true, 1 / 60, config));
+  assert.deepEqual(seen, ["storm-near", "storm-caught"]);
+});
+test("escaping gives golden bait once", () => {
+  const save = inStorm({ x: 310, y: 900 });
+  assert.equal(storms.escapeStorm(save, config), config.storm.gift);
+  assert.equal(storms.escapeStorm(save, config), 0);
+  assert.deepEqual([save.bait.special, save.stats.storms], [config.storm.gift, 1]);
+});
+test("reloading does not stop a storm, and the grave remembers it", () => {
+  const save = inStorm({ x: 310, y: 900 });
+  assert.deepEqual(repairSave(structuredClone(save), config), save);
+  home.loseFisher(save, "storm");
+  assert.equal(repairSave(structuredClone(save), config).graves[0].cause, "storm");
 });
 
 // ---------- Family ----------
@@ -301,6 +382,15 @@ test("the best tank can visit the far end and come back", () => {
 });
 
 // ---------- Fishing ----------
+const REST = { isHolding: false, reel: 0 };
+// Holds the button for some seconds, then lets go.
+function throwHook(save, holdSeconds, random = seeded()) {
+  const session = fishing.newSession();
+  fishing.press(save, session, config, random);
+  for (let t = 0; t < holdSeconds; t += 1 / 60) fishing.tickFishing(save, session, { isHolding: true, reel: 0 }, 1 / 60, config, random);
+  assert.deepEqual(fishing.tickFishing(save, session, REST, 1 / 60, config, random), ["cast"]);
+  return session;
+}
 function fishOnce(save, random, holdWell = true) {
   const session = fishing.newSession();
   const seen = fishing.press(save, session, config, random);
@@ -308,7 +398,7 @@ function fishOnce(save, random, holdWell = true) {
     if (session.phase === "bite") seen.push(...fishing.press(save, session, config, random));
     const g = session.game;
     const isHolding = holdWell && g && g.fish > g.bar + g.barSpeed * 0.35 + g.barSize / 2;
-    seen.push(...fishing.tickFishing(save, session, isHolding, 1 / 60, config, random));
+    seen.push(...fishing.tickFishing(save, session, { isHolding: Boolean(isHolding), reel: 0 }, 1 / 60, config, random));
   }
   return { session, seen };
 }
@@ -329,13 +419,64 @@ test("cast, bite, reel and catch", () => {
 });
 test("a fish you ignore gets away, and tapping early does nothing", () => {
   const save = atSea();
-  const session = fishing.newSession();
-  fishing.press(save, session, config, seeded());
-  assert.deepEqual(fishing.press(save, session, config, seeded()), []);
+  const session = throwHook(save, 0);
+  const random = seeded(8);
+  assert.deepEqual(fishing.press(save, session, config, random), []);
   assert.equal(session.phase, "waiting");
   const seen = [];
-  for (let i = 0; i < 2000 && session.phase !== "ready"; i++) seen.push(...fishing.tickFishing(save, session, false, 1 / 60, config, seeded()));
+  for (let i = 0; i < 2000 && session.phase !== "ready"; i++) seen.push(...fishing.tickFishing(save, session, REST, 1 / 60, config, random));
   assert.deepEqual(seen, ["bite", "missed"]);
+});
+test("holding longer throws farther", () => {
+  const far = [0, 0.4, 5].map((seconds) => throwHook(atSea(), seconds).hook.far);
+  assert.ok(far[0] < 0.05 && far[1] > 0.25 && far[1] < 0.45 && far[2] === 1, String(far));
+});
+test("pulling the hook out of the water gives the bait back", () => {
+  const save = atSea();
+  const session = throwHook(save, 1);
+  session.swarm = [];
+  assert.equal(save.bait.basic, 11);
+  const seen = [];
+  for (let i = 0; i < 300 && session.phase === "waiting"; i++) seen.push(...fishing.tickFishing(save, session, { isHolding: false, reel: -1 }, 1 / 60, config, seeded()));
+  assert.deepEqual([seen, session.phase, save.bait.basic], [["reeled-in"], "ready", 12]);
+});
+test("something always bites, also for a player who never moves the hook", () => {
+  const waits = [];
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = seeded(seed);
+    const save = atSea(random);
+    if (seed % 2) Object.assign(save.trip, { x: save.trip.spots[seed % 24].x, y: save.trip.spots[seed % 24].y });
+    const session = throwHook(save, random() * 1.5, random);
+    let seconds = 0;
+    while (session.phase === "waiting") {
+      fishing.tickFishing(save, session, REST, 1 / 30, config, random);
+      seconds += 1 / 30;
+      assert.ok(seconds < 45, `nothing came in game ${seed}`);
+    }
+    waits.push(seconds);
+  }
+  waits.sort((a, b) => a - b);
+  assert.ok(waits[100] < 12, `half of them wait longer than ${waits[100]} seconds`);
+});
+test("moving the hook to a fish is quicker than waiting", () => {
+  const time = (isActive) => {
+    let total = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const random = seeded(seed);
+      const save = atSea(random);
+      Object.assign(save.trip, { x: save.trip.spots[0].x, y: save.trip.spots[0].y });
+      const session = throwHook(save, 0.6, random);
+      while (session.phase === "waiting") {
+        const near = session.swarm.toSorted((a, b) => Math.abs(a.far - session.hook.far) - Math.abs(b.far - session.hook.far))[0];
+        const reel = isActive ? Math.sign(near.depth - session.hook.depth) : 0;
+        fishing.tickFishing(save, session, { isHolding: false, reel }, 1 / 30, config, random);
+        total += 1 / 30;
+      }
+    }
+    return total / 100;
+  };
+  const [active, idle] = [time(true), time(false)];
+  assert.ok(active < idle, `${active} against ${idle}`);
 });
 test("a full box or no bait stops the cast without losing anything", () => {
   const save = atSea();
@@ -360,7 +501,7 @@ test("the protected fish is released and rewarded", () => {
   session.game.progress = 0.9999;
   session.game.bar = 0.05;
   const money = save.money;
-  fishing.tickFishing(save, session, false, 0.05, config, seeded());
+  fishing.tickFishing(save, session, REST, 0.05, config, seeded());
   assert.equal(session.phase, "result");
   assert.equal(save.hold.length, 0);
   assert.ok(save.money >= money + FISH_BY_ID["raja-laut"].price);
@@ -370,8 +511,9 @@ test("the protected fish is released and rewarded", () => {
 // ---------- Minigame balance ----------
 test("easy fish are easy, hard fish need a better rod", () => {
   const [first, , , best] = config.upgrades.rod.values;
-  assert.ok(winRate(FISH_BY_ID.teri, first) > 0.97);
-  assert.ok(winRate(FISH_BY_ID.kembung, first) > 0.93);
+  assert.ok(winRate(FISH_BY_ID.teri, first) > 0.95);
+  assert.ok(winRate(FISH_BY_ID.kembung, first) > 0.85);
+  assert.ok(winRate(FISH_BY_ID.pari, first) < 0.9, "the first days must not be boring");
   assert.ok(winRate(FISH_BY_ID.marlin, best) > 0.55, `marlin ${winRate(FISH_BY_ID.marlin, best)}`);
   assert.ok(winRate(FISH_BY_ID["raja-laut"], best) > 0.4, `raja ${winRate(FISH_BY_ID["raja-laut"], best)}`);
   assert.ok(winRate(FISH_BY_ID.marlin, first) < winRate(FISH_BY_ID.marlin, best) - 0.1);

@@ -36,3 +36,9 @@
 
 ## Review focus
 Closing the page at sea; damaged or blocked storage; strange names (empty, long, HTML); no money + no gas; phone keyboard shrinking the page; background tab giving a huge time step; two fingers at once.
+
+## Added after the first playtest
+
+- **Throwing:** hold LEMPAR to throw farther. The camera zooms out for long throws. TURUN and NAIK move the hook, and SENTAK! sets it when a fish bites. The shadows are the real fish: rare ones live farther away and deeper. Pulling the hook out of the water gives the bait back. Rules: `rules/swarm.js` and `rules/fishing.js`.
+- **Storm:** on some trips (6% on dry days, 25% on rainy days, never in a fisher's first 3 days) clouds roll in from the open sea, at the top of the map. PULANG does not work then: the player steers home by hand. Sailing uses no gas in a storm, so there is only one danger at a time. Escaping gives 2 golden bait. Rules: `rules/storm.js`. Add `#badai` to the address to meet a storm on every trip.
+- **Green bar:** harder, because every early fish was caught almost every time. Better rods now matter.
