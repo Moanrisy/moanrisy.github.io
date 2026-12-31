@@ -48,18 +48,18 @@ export const CONFIG = {
 
   // The four numbers are: what you start with, then upgrade 1, 2 and 3.
   upgrades: {
-    rod: { values: [0.29, 0.34, 0.39, 0.44], prices: [75000, 800000, 8000000] }, // height of the green bar
-    engine: { values: [48, 62, 78, 96], prices: [90000, 700000, 6500000] }, // pixels per second
-    tank: { values: [1000, 1700, 2600, 3700], prices: [110000, 1100000, 3000000] }, // gas it can hold
-    box: { values: [8, 12, 18, 26], prices: [60000, 550000, 4000000] }, // how many fish fit
+    rod: { values: [0.29, 0.34, 0.39, 0.44], prices: [50000, 250000, 900000] }, // height of the green bar
+    engine: { values: [48, 62, 78, 96], prices: [60000, 220000, 750000] }, // pixels per second
+    tank: { values: [1000, 1700, 2600, 3700], prices: [70000, 300000, 600000] }, // gas it can hold
+    box: { values: [8, 12, 18, 26], prices: [40000, 180000, 500000] }, // how many fish fit
   },
 
   // appeal: how fast fish swim to it. rare: how much more often uncommon fish come.
   // quality: extra chance of a better star.
   baits: {
     basic: { price: 1000, pack: 5, freeEachMorning: 12, appeal: 1, rare: 1, quality: 0 },
-    shrimp: { price: 4000, pack: 5, freeEachMorning: 0, appeal: 1.6, rare: 1.6, quality: 0.08 },
-    special: { price: 15000, pack: 5, freeEachMorning: 0, appeal: 2.2, rare: 3, quality: 0.25 },
+    shrimp: { price: 3000, pack: 5, freeEachMorning: 0, appeal: 1.6, rare: 1.6, quality: 0.08 },
+    special: { price: 10000, pack: 5, freeEachMorning: 0, appeal: 2.2, rare: 3, quality: 0.25 },
   },
   mostBait: 99,
 
