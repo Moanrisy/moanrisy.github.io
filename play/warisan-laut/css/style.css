@@ -206,8 +206,8 @@ input {
 .badges { display: flex; justify-content: center; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * -6); position: relative; }
 .badge { padding: calc(var(--u) * 1) calc(var(--u) * 4); background: #8fe3e8; border: calc(var(--u) * 1) solid var(--ink); }
 .badge.new { background: var(--yellow); }
-.mantap-text {
-  margin: 0 0 calc(var(--u) * 4); font-size: calc(var(--u) * 22); line-height: 1; color: var(--yellow);
+.catch .mantap-text {
+  margin: 0 0 calc(var(--u) * 5); font-size: calc(var(--u) * 22); line-height: 1; color: var(--yellow);
   text-shadow: 0 calc(var(--u) * 1.5) 0 var(--ink), calc(var(--u) * 1) 0 0 var(--ink), calc(var(--u) * -1) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink);
   animation: mantap .45s ease-out;
 }
