@@ -41,7 +41,29 @@ function paint(frames, colours) {
   return { canvas, width, height, frames: grids.length };
 }
 
+// A soft round light. Painting it once is much faster than drawing ten circles for every lamp, every frame.
+const GLOW_RADIUS = 40;
+
+function loadGlow(k) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = GLOW_RADIUS * 2;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = "rgb(255 212 82 / 0.04)";
+  for (let radius = GLOW_RADIUS; radius > 0; radius -= 4) {
+    pen.beginPath();
+    pen.arc(GLOW_RADIUS, GLOW_RADIUS, radius, 0, Math.PI * 2);
+    pen.fill();
+  }
+  sizes.glow = { width: canvas.width, height: canvas.height, frames: 1 };
+  k.loadSprite("glow", canvas.toDataURL());
+}
+
+export function drawGlow(k, x, y, radius) {
+  drawArt(k, "glow", x, y, { anchor: "center", scale: radius / GLOW_RADIUS });
+}
+
 export function loadArt(k) {
+  loadGlow(k);
   for (const [name, frames] of Object.entries(ALL_SPRITES)) {
     if (name.startsWith("icon-")) continue; // icons are only used in HTML
     const isBoat = name.startsWith("boat-");

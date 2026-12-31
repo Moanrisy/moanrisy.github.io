@@ -81,7 +81,7 @@ test("every fish can be caught, and its favourite sign helps", () => {
 // ---------- Calendar ----------
 test("the day goes pagi, siang, malam and then stays night", () => {
   const at = (s) => timeOfDay(s, config);
-  assert.deepEqual([at(0), at(100), at(200), at(99999)], ["pagi", "siang", "malam", "malam"]);
+  assert.deepEqual([at(0), at(config.secondsPerTime), at(config.secondsPerTime * 2), at(99999)], ["pagi", "siang", "malam", "malam"]);
 });
 test("seasons change every 7 days", () => {
   assert.deepEqual([1, 7, 8, 14, 15].map((d) => seasonOf(d, config)), ["kemarau", "kemarau", "hujan", "hujan", "kemarau"]);
@@ -336,7 +336,7 @@ test("the protected fish is released and rewarded", () => {
   fishing.tickFishing(save, session, false, 0.05, config, seeded());
   assert.equal(session.phase, "result");
   assert.equal(save.hold.length, 0);
-  assert.ok(save.money >= money + 1000000);
+  assert.ok(save.money >= money + FISH_BY_ID["raja-laut"].price);
   assert.ok(save.collection["raja-laut"]);
 });
 

@@ -1,6 +1,5 @@
 // The sea from above. The camera follows the boat.
-import { drawArt } from "../art/load-art.js";
-import { glow } from "./harbour.js";
+import { drawArt, drawGlow } from "../art/load-art.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
 
@@ -34,9 +33,9 @@ export function drawSail(k, save, config, screen, time, view) {
 
   box(k, camera.x, camera.y, screen.width, screen.height, look.shade, look.darkness);
   if (look.isNight) {
-    glow(k, trip.x, trip.y, 34);
-    glow(k, config.harbour.x + 30, config.harbour.y + 10, 26);
-    for (const spot of trip.spots) if (spot.stock > 0) glow(k, spot.x, spot.y, 12);
+    drawGlow(k, trip.x, trip.y, 34);
+    drawGlow(k, config.harbour.x + 30, config.harbour.y + 10, 26);
+    for (const spot of trip.spots) if (spot.stock > 0 && isVisible(spot, camera, screen)) drawGlow(k, spot.x, spot.y, 12);
   }
   k.popTransform();
   if (save.weather === "hujan") rain(k, screen, time);

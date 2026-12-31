@@ -100,8 +100,8 @@ function hook(save, session, config, random) {
 
 export function tickFishing(save, session, isHolding, seconds, config, random) {
   session.seconds += seconds;
+  if (session.phase === "waiting" || session.phase === "reeling") save.trip.seconds += seconds;
   if (session.phase === "waiting") {
-    save.trip.seconds += seconds;
     if (session.seconds < session.waitSeconds) return [];
     session.fishId = pickFish(save, session.bait, config, random).id;
     goTo(session, "bite");

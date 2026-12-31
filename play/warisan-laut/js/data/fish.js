@@ -33,29 +33,29 @@ export const FISH = [
   fish("pari", "Pari Totol Biru", "pantai", ["siang", "malam"], DRY, ANY, "burung", 22, 38, "sinker", 30000, [30, 80], "ray", "Totol birunya tanda bahaya: ekornya beracun."),
 
   // Karang: colourful fish around the reef
-  fish("ekor-kuning", "Ekor Kuning", "karang", DAYLIGHT, YEAR, ANY, "gelembung", 80, 28, "smooth", 20000, [20, 45], "small", "Berenang beramai-ramai di atas karang."),
-  fish("badut", "Ikan Badut", "karang", DAYLIGHT, YEAR, CLEAR, "gelembung", 40, 34, "dart", 28000, [6, 14], "small", "Rumahnya di dalam anemon."),
-  fish("baronang", "Baronang", "karang", ALL_DAY, YEAR, ANY, "lompat", 70, 35, "mixed", 26000, [20, 45], "medium", "Awas, duri siripnya tajam."),
-  fish("kakatua", "Ikan Kakatua", "karang", ["siang"], DRY, ANY, "burung", 35, 42, "floater", 38000, [30, 70], "medium", "Memakan karang dan mengeluarkan pasir putih."),
-  fish("kakap-merah", "Kakap Merah", "karang", ["pagi", "malam"], YEAR, ANY, "burung", 45, 46, "sinker", 45000, [30, 90], "medium", "Paling enak dibakar."),
-  fish("kerapu", "Kerapu Macan", "karang", ALL_DAY, WET, RAIN, "gelembung", 28, 52, "sinker", 65000, [40, 110], "big", "Diam di gua, lalu menyergap."),
+  fish("ekor-kuning", "Ekor Kuning", "karang", DAYLIGHT, YEAR, ANY, "gelembung", 80, 28, "smooth", 12000, [20, 45], "small", "Berenang beramai-ramai di atas karang."),
+  fish("badut", "Ikan Badut", "karang", DAYLIGHT, YEAR, CLEAR, "gelembung", 40, 34, "dart", 17000, [6, 14], "small", "Rumahnya di dalam anemon."),
+  fish("baronang", "Baronang", "karang", ALL_DAY, YEAR, ANY, "lompat", 70, 35, "mixed", 16000, [20, 45], "medium", "Awas, duri siripnya tajam."),
+  fish("kakatua", "Ikan Kakatua", "karang", ["siang"], DRY, ANY, "burung", 35, 42, "floater", 23000, [30, 70], "medium", "Memakan karang dan mengeluarkan pasir putih."),
+  fish("kakap-merah", "Kakap Merah", "karang", ["pagi", "malam"], YEAR, ANY, "burung", 45, 46, "sinker", 27000, [30, 90], "medium", "Paling enak dibakar."),
+  fish("kerapu", "Kerapu Macan", "karang", ALL_DAY, WET, RAIN, "gelembung", 28, 52, "sinker", 39000, [40, 110], "big", "Diam di gua, lalu menyergap."),
 
   // Laut lepas: fast fish of the open sea
-  fish("tongkol", "Tongkol", "lepas", ALL_DAY, YEAR, ANY, "lompat", 85, 45, "smooth", 42000, [35, 70], "medium", "Perenang cepat yang tidak pernah berhenti."),
-  fish("cakalang", "Cakalang", "lepas", DAYLIGHT, YEAR, ANY, "burung", 70, 50, "mixed", 52000, [40, 90], "medium", "Bahan cakalang fufu dari Manado."),
-  fish("tenggiri", "Tenggiri", "lepas", ["pagi", "malam"], WET, ANY, "gelembung", 50, 56, "dart", 75000, [50, 150], "big", "Bahan utama pempek."),
-  fish("lemadang", "Lemadang", "lepas", ["siang"], DRY, ANY, "lompat", 40, 60, "floater", 90000, [60, 160], "big", "Warnanya berubah saat keluar dari air."),
-  fish("tuna", "Tuna Sirip Kuning", "lepas", DAYLIGHT, YEAR, CLEAR, "burung", 26, 68, "mixed", 150000, [70, 200], "big", "Bisa berenang lebih cepat dari perahumu."),
-  fish("layaran", "Ikan Layaran", "lepas", ["siang"], YEAR, CLEAR, "burung", 12, 76, "dart", 240000, [150, 300], "big", "Salah satu ikan tercepat di dunia."),
+  fish("tongkol", "Tongkol", "lepas", ALL_DAY, YEAR, ANY, "lompat", 85, 45, "smooth", 20000, [35, 70], "medium", "Perenang cepat yang tidak pernah berhenti."),
+  fish("cakalang", "Cakalang", "lepas", DAYLIGHT, YEAR, ANY, "burung", 70, 50, "mixed", 24000, [40, 90], "medium", "Bahan cakalang fufu dari Manado."),
+  fish("tenggiri", "Tenggiri", "lepas", ["pagi", "malam"], WET, ANY, "gelembung", 50, 56, "dart", 30000, [50, 150], "big", "Bahan utama pempek."),
+  fish("lemadang", "Lemadang", "lepas", ["siang"], DRY, ANY, "lompat", 40, 60, "floater", 36000, [60, 160], "big", "Warnanya berubah saat keluar dari air."),
+  fish("tuna", "Tuna Sirip Kuning", "lepas", DAYLIGHT, YEAR, CLEAR, "burung", 26, 68, "mixed", 60000, [70, 200], "big", "Bisa berenang lebih cepat dari perahumu."),
+  fish("layaran", "Ikan Layaran", "lepas", ["siang"], YEAR, CLEAR, "burung", 12, 76, "dart", 95000, [150, 300], "big", "Salah satu ikan tercepat di dunia."),
 
   // Laut dalam: strange and valuable fish
-  fish("cumi", "Cumi-Cumi", "dalam", ALL_DAY, YEAR, ANY, "gelembung", 85, 50, "floater", 60000, [20, 60], "squid", "Bukan ikan, tapi tetap masuk koleksi."),
-  fish("bawal", "Bawal Hitam", "dalam", DAYLIGHT, YEAR, ANY, "lompat", 65, 58, "mixed", 85000, [25, 60], "medium", "Badannya pipih seperti piring."),
-  fish("gindara", "Gindara", "dalam", DARK, YEAR, ANY, "gelembung", 40, 66, "sinker", 140000, [60, 200], "big", "Matanya menyala hijau di malam hari."),
-  fish("lentera", "Ikan Lentera", "dalam", DARK, YEAR, ANY, "gelembung", 22, 74, "dart", 220000, [20, 80], "medium", "Membawa lampu sendiri di laut yang gelap."),
-  fish("marlin", "Marlin Biru", "dalam", DAYLIGHT, YEAR, ANY, "burung", 14, 84, "mixed", 400000, [200, 450], "big", "Mimpi setiap pemancing."),
+  fish("cumi", "Cumi-Cumi", "dalam", ALL_DAY, YEAR, ANY, "gelembung", 85, 50, "floater", 24000, [20, 60], "squid", "Bukan ikan, tapi tetap masuk koleksi."),
+  fish("bawal", "Bawal Hitam", "dalam", DAYLIGHT, YEAR, ANY, "lompat", 65, 58, "mixed", 30000, [25, 60], "medium", "Badannya pipih seperti piring."),
+  fish("gindara", "Gindara", "dalam", DARK, YEAR, ANY, "gelembung", 40, 66, "sinker", 42000, [60, 200], "big", "Matanya menyala hijau di malam hari."),
+  fish("lentera", "Ikan Lentera", "dalam", DARK, YEAR, ANY, "gelembung", 22, 74, "dart", 66000, [20, 80], "medium", "Membawa lampu sendiri di laut yang gelap."),
+  fish("marlin", "Marlin Biru", "dalam", DAYLIGHT, YEAR, ANY, "burung", 14, 84, "mixed", 120000, [200, 450], "big", "Mimpi setiap pemancing."),
   // Coelacanths are protected in Indonesia, so the game lets it go and pays a reward instead.
-  { ...fish("raja-laut", "Ikan Raja Laut", "dalam", DARK, WET, RAIN, "burung", 5, 92, "sinker", 1000000, [100, 180], "big", "Ikan purba yang dilindungi. Difoto, lalu dilepas lagi."), isProtected: true },
+  { ...fish("raja-laut", "Ikan Raja Laut", "dalam", DARK, WET, RAIN, "burung", 5, 92, "sinker", 300000, [100, 180], "big", "Ikan purba yang dilindungi. Difoto, lalu dilepas lagi."), isProtected: true },
 ];
 
 export const FISH_BY_ID = Object.fromEntries(FISH.map((one) => [one.id, one]));

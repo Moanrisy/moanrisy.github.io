@@ -1,9 +1,8 @@
 // Fishing, seen from the side: sky, boat, line, and shadows in the water.
-import { drawArt, sizeOf } from "../art/load-art.js";
+import { drawArt, drawGlow, sizeOf } from "../art/load-art.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { areaAt } from "../rules/sea.js";
 import { currentSpot } from "../rules/voyage.js";
-import { glow } from "./harbour.js";
 import { drawMinigame } from "./minigame-view.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
@@ -35,7 +34,7 @@ export function drawFishing(k, save, session, config, screen, time, view) {
   drawWaveLine(k, surface, screen, time, area);
 
   box(k, 0, 0, screen.width, screen.height, look.shade, look.darkness);
-  if (look.isNight) glow(k, BOAT_X + 10, surface - 14, 40);
+  if (look.isNight) drawGlow(k, BOAT_X + 10, surface - 14, 40);
   if (save.weather === "hujan") rain(k, { width: screen.width, height: surface }, time);
 
   if (session.phase === "bite") drawAlert(k, surface, bob, session);

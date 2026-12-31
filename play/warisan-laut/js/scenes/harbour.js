@@ -1,6 +1,6 @@
 // Home, seen from the side: the house, the stall, the pier and your boat.
-import { drawArt } from "../art/load-art.js";
-import { box, mix, noise, rain, rgb } from "./paint.js";
+import { drawArt, drawGlow } from "../art/load-art.js";
+import { box, mix, noise, rain } from "./paint.js";
 import { dayLook, secondsAt } from "./sky.js";
 
 export function harbourLayout(screen) {
@@ -40,7 +40,7 @@ export function drawHarbour(k, save, config, screen, time) {
   if (save.fisher) drawArt(k, "fisher-idle", boat.x + 8, boat.y + bob - 15, { frame: time * 1.6 });
   box(k, 92, boat.y - 5, screen.width - 92, screen.height, look.isNight ? "#1c3f78" : "#2b8ec4", 0.45);
 
-  if (save.isEvening) glow(k, 102, ground - 17, 26);
+  if (save.isEvening) drawGlow(k, 102, ground - 17, 26);
   box(k, 0, 0, screen.width, screen.height, look.shade, look.darkness);
   if (save.weather === "hujan") rain(k, screen, time);
 }
@@ -75,13 +75,13 @@ function drawSea(k, look, top, screen, time) {
 }
 
 function drawLand(k, ground, screen) {
-  for (let y = ground; y < screen.height; y += 2) {
+  for (let y = ground; y < screen.height; y += 3) {
     // The beach goes a little left and right, like a real coast.
     const edge = 88 + Math.sin(y * 0.09) * 5 - (y - ground) * 0.1;
-    box(k, 0, y, edge + 3, 2, "#d9f4ee");
-    box(k, 0, y, edge, 2, "#dcb878");
-    box(k, 0, y, edge - 4, 2, "#f3d9a0");
-    if (y < ground + 30) box(k, 0, y, Math.min(edge - 9, 84 - (y - ground) * 0.35), 2, y < ground + 3 ? "#a8d84e" : "#5caa3c");
+    box(k, 0, y, edge + 3, 3, "#d9f4ee");
+    box(k, 0, y, edge, 3, "#dcb878");
+    box(k, 0, y, edge - 4, 3, "#f3d9a0");
+    if (y < ground + 30) box(k, 0, y, Math.min(edge - 9, 84 - (y - ground) * 0.35), 3, y < ground + 3 ? "#a8d84e" : "#5caa3c");
   }
   // Shells and small stones in the sand
   for (let i = 0; i < 40; i++) {
@@ -105,11 +105,4 @@ function drawPier(k, ground, screen) {
   box(k, 81, y, screen.width, 3, "#e3b06f");
   box(k, 81, y + 3, screen.width, 2, "#8a5232");
   for (let x = 88; x < screen.width; x += 9) box(k, x, y, 1, 5, "#5b3423");
-}
-
-export function glow(k, x, y, radius) {
-  // Many faint circles on top of each other look like one soft light.
-  for (let part = 1; part > 0; part -= 0.1) {
-    k.drawCircle({ pos: k.vec2(x, y), radius: radius * part, color: rgb(k, "#ffd452"), opacity: 0.04 });
-  }
 }

@@ -42,16 +42,16 @@ export const CONFIG = {
     pricePerLiter: 2000,
     unitsPerLiter: 100,
     detour: 1.06, // a little extra, because nobody sails a perfectly straight line
-    warnSeconds: 3, // the first warning comes this long before the last safe moment
+    warnSeconds: 2, // the first warning comes this long before the last safe moment
     lastChance: 12, // gas left over when the boat stops by itself at the last safe moment
   },
 
   // The four numbers are: what you start with, then upgrade 1, 2 and 3.
   upgrades: {
-    rod: { values: [0.32, 0.36, 0.4, 0.44], prices: [40000, 250000, 900000] }, // height of the green bar
-    engine: { values: [48, 62, 78, 96], prices: [45000, 220000, 800000] }, // pixels per second
-    tank: { values: [1000, 1700, 2600, 3700], prices: [50000, 240000, 850000] }, // gas it can hold
-    box: { values: [8, 12, 18, 26], prices: [35000, 180000, 600000] }, // how many fish fit
+    rod: { values: [0.32, 0.36, 0.4, 0.44], prices: [75000, 800000, 8000000] }, // height of the green bar
+    engine: { values: [48, 62, 78, 96], prices: [90000, 700000, 6500000] }, // pixels per second
+    tank: { values: [1000, 1700, 2600, 3700], prices: [110000, 1100000, 3000000] }, // gas it can hold
+    box: { values: [8, 12, 18, 26], prices: [60000, 550000, 4000000] }, // how many fish fit
   },
 
   // wait: smaller = faster bites. rare: how much more often uncommon fish come.
@@ -95,8 +95,9 @@ export const CONFIG = {
   // Chances for 1, 2 and 3 stars, before the bait helps. A perfect catch always adds a star.
   quality: { chances: [0.24, 0.07, 0.015], priceTimes: [1, 1.25, 1.5, 2] },
 
-  // The clock only moves while you sail or wait for a bite. After "malam" it stays night.
-  secondsPerTime: 100,
+  // The clock only moves while you sail, wait or reel. After "malam" it stays night.
+  // Longer than this, and most trips end before the night fish wake up.
+  secondsPerTime: 40,
   daysPerSeason: 7,
   rainChance: { kemarau: 0.15, hujan: 0.6 },
 
