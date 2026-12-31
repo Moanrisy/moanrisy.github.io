@@ -1,0 +1,31 @@
+// Every important number lives here. Change one, save, and play again to feel the difference.
+// A "row" is one step of the road. One tap moves the car one row.
+export const CONFIG = {
+  // Screen (small numbers, because the game is scaled up to fit the phone)
+  screenWidth: 180,
+  screenHeight: 320, // main.js makes this taller on tall phones
+  rowHeight: 40,
+  laneX: { left: 60, right: 120 },
+  carScreenShare: 0.66, // the car sits 66% down the screen, so you see more of what is coming
+
+  // Car
+  hopSeconds: 0.08,
+  cameraSpeed: 14, // higher = the camera catches up with the car faster
+
+  // Road
+  safeStartRows: 3, // no obstacles here, so a new phase never starts with a surprise
+  rowsBetweenSchools: 6,
+  obstacleChance: { start: 0.3, perDay: 0.05, max: 0.75 },
+
+  // Schools
+  schools: { firstDay: 5, min: 4, max: 9 },
+  portions: { firstDay: 100, min: 50, max: 300, step: 50 },
+
+  // Chaser: the basi cloud, or the flies. Distances are in rows, speeds in rows per second.
+  chaser: { maxGap: 5, startSpeed: 1.2, speedPerDay: 0.15, maxSpeed: 4, reachBonus: 1, missPenalty: 1.5 },
+
+  // Time
+  longestFrame: 0.1, // see tick() in rules.js
+  bannerSeconds: 1,
+  restartDelay: 0.4,
+};
