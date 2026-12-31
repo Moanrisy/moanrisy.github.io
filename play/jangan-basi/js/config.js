@@ -13,7 +13,7 @@ export const CONFIG = {
   cameraSpeed: 14, // higher = the camera catches up with the car faster
 
   // Road
-  safeStartRows: 3, // no obstacles here, so a new phase never starts with a surprise
+  safeStartRows: 5, // no obstacles in rows 0 to 4, because a new phase's road has only just appeared
   rowsBetweenSchools: 6,
   obstacleChance: { start: 0.3, perDay: 0.05, max: 0.75 },
 
@@ -27,5 +27,5 @@ export const CONFIG = {
   // Time
   longestFrame: 0.1, // see tick() in rules.js
   bannerSeconds: 1,
-  restartDelay: 0.4,
+  restartDelay: 0.8, // long enough that fast tapping does not skip your score
 };

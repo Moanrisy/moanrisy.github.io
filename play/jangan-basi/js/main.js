@@ -1,0 +1,141 @@
+// Start reading here. This file connects the parts:
+//   a tap  -> input.js -> rules.js changes the state -> sounds and effects
+//   a frame -> rules.js moves the chaser -> the drawing files show the state
+import kaplay from "../lib/kaplay.js";
+import { CONFIG } from "./config.js";
+import { newGame, tap, tick, canRestart } from "./rules.js";
+import { listenForTaps } from "./input.js";
+import { drawRoad } from "./road.js";
+import { drawCar } from "./car.js";
+import { drawChaser } from "./chaser.js";
+import { drawHud } from "./hud.js";
+import { playSound } from "./sound.js";
+import { loadBest, saveBest, betterScore } from "./storage.js";
+
+// ---------- Screen ----------
+
+// Tall phones get a taller game, so there are no empty bars. The limits keep it fair:
+// nobody sees much further ahead than anybody else.
+const phoneShape = window.innerHeight / window.innerWidth;
+const screenHeight = Math.round(Math.min(400, Math.max(300, CONFIG.screenWidth * phoneShape)));
+const config = { ...CONFIG, screenHeight };
+
+const k = kaplay({
+  width: config.screenWidth,
+  height: config.screenHeight,
+  letterbox: true,
+  background: "#79c267",
+  pixelDensity: Math.min(window.devicePixelRatio || 1, 3), // sharp on phones, without too much work
+  global: false,
+  debug: false,
+});
+k.loadFont("game", "../../fonts/dela-gothic-one-latin-400-normal.woff2", { size: 64 });
+
+// ---------- State ----------
+
+let storage = null;
+try { storage = window.localStorage; } catch { /* blocked: storage.js handles null */ }
+
+// Exported so that automatic browser tests can look at the game.
+export const game = { state: newGame(config, Math.random) };
+
+// Things we show but that do not change the rules.
+let view = freshView(loadBest(storage));
+
+function freshView(best) {
+  return {
+    cameraRow: 0,
+    gap: config.chaser.maxGap,
+    fromX: config.laneX.left,
+    secondsSinceTap: 1,
+    secondsSincePhase: 0,
+    secondsSinceLoss: 0,
+    popup: null,
+    best,
+    isNewBest: false,
+    canRestart: false,
+  };
+}
+
+function restart() {
+  game.state = newGame(config, Math.random);
+  view = freshView(view.best); // kept here too, in case the browser blocks storage
+}
+
+// ---------- Input ----------
+
+listenForTaps((side) => {
+  const { state } = game;
+  if (state.lost) {
+    if (canRestart(view.secondsSinceLoss, config)) restart();
+    return;
+  }
+
+  view.fromX = config.laneX[state.side];
+  view.secondsSinceTap = 0;
+  const rowBefore = state.rowIndex;
+  const events = tap(state, side, config, Math.random);
+
+  // A new phase counts rows from 0 again. Move the camera by the same amount, so nothing jumps.
+  if (state.rowIndex === 0) {
+    view.cameraRow -= rowBefore + 1;
+    view.secondsSincePhase = 0;
+  }
+  react(events, side);
+});
+
+// ---------- Effects ----------
+
+function react(events, side) {
+  for (const event of events) {
+    playSound(event);
+    if (event === "school-reached") showPopup("Sip!", "#ffffff", side);
+    if (event === "school-missed") showPopup("Terlewat!", "#ff8066", side);
+    if (event === "crash" || event === "caught") finish();
+  }
+}
+
+function showPopup(text, color, side) {
+  view.popup = { text, color, x: config.laneX[side], age: 0 };
+}
+
+function finish() {
+  const { state } = game;
+  const score = { day: state.day, portions: state.totalPortions };
+  view.isNewBest = score.portions > view.best.portions;
+  view.best = betterScore(score, view.best);
+  saveBest(storage, view.best);
+  view.secondsSinceLoss = 0;
+  k.shake(6);
+}
+
+// ---------- Every frame ----------
+
+k.onUpdate(() => {
+  const { state } = game;
+  const seconds = Math.min(k.dt(), config.longestFrame);
+  react(tick(state, seconds, config), state.side);
+
+  view.secondsSinceTap += seconds;
+  view.secondsSincePhase += seconds;
+  if (state.lost) view.secondsSinceLoss += seconds;
+  view.canRestart = Boolean(state.lost) && canRestart(view.secondsSinceLoss, config);
+
+  // Move part of the remaining distance each frame: fast at first, then gentle.
+  const follow = 1 - Math.exp(-config.cameraSpeed * seconds);
+  view.cameraRow += (state.rowIndex - view.cameraRow) * follow;
+  view.gap += (state.gap - view.gap) * follow;
+
+  if (view.popup) {
+    view.popup.age += seconds;
+    if (view.popup.age >= 1) view.popup = null;
+  }
+});
+
+// Order matters: things drawn later appear on top.
+k.onDraw(() => {
+  drawRoad(k, game.state, config, view.cameraRow);
+  drawCar(k, game.state, config, view);
+  drawChaser(k, game.state, config, view.gap);
+  drawHud(k, game.state, config, view);
+});

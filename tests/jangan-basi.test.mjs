@@ -54,6 +54,10 @@ test("no row is unfair, on any day", () => {
     for (const r of rows.slice(0, CONFIG.safeStartRows)) assert.equal(r.obstacle, null);
   }
 });
+test("a new phase starts with 4 safe taps, because its road has only just appeared", () => {
+  const rows = makeRows(makeSchools(9, CONFIG, Math.random), 99, CONFIG, Math.random);
+  assert.ok(rows.slice(1, 5).every((r) => r.obstacle === null));
+});
 test("obstacles get more common, up to a limit", () => {
   assert.equal(obstacleChanceFor(1, CONFIG), 0.3); assert.equal(obstacleChanceFor(100, CONFIG), 0.75);
 });
@@ -156,5 +160,6 @@ test("a saved best score comes back, and more portions wins", () => {
   assert.deepEqual(betterScore({ day: 2, portions: 900 }, { day: 3, portions: 900 }), { day: 3, portions: 900 });
 });
 test("fast tapping does not skip the game-over screen", () => {
-  assert.equal(canRestart(0.39, CONFIG), false); assert.equal(canRestart(0.4, CONFIG), true);
+  // People tap about 4 times a second, so half a second is still part of the old game.
+  assert.equal(canRestart(0.5, CONFIG), false); assert.equal(canRestart(0.8, CONFIG), true);
 });

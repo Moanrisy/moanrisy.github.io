@@ -1,5 +1,26 @@
 [
   {
+    "id": "jangan-basi",
+    "section": "games",
+    "title": "Jangan Basi!",
+    "color": "#a7d95b",
+    "cover": "covers/jangan-basi.svg",
+    "pitch": {
+      "en": "Deliver school meals before they go bad, then go back for the trays. Two buttons, no brakes.",
+      "id": "Antar makanan ke sekolah sebelum basi, lalu ambil lagi omprengnya. Dua tombol, tanpa rem."
+    },
+    "facts": [
+      { "en": "Touch", "id": "Layar sentuh" },
+      { "en": "Keyboard", "id": "Keyboard" }
+    ],
+    "credit": {
+      "text": { "en": "Inspired by Bas by yokoboko", "id": "Terinspirasi dari Bas karya yokoboko" },
+      "url": "https://www.lexaloffle.com/bbs/?pid=bas-9"
+    },
+    "play": "/play/jangan-basi/",
+    "links": []
+  },
+  {
     "id": "nesu-karo-bubble",
     "section": "games",
     "title": "Nesu Karo Bubble",
