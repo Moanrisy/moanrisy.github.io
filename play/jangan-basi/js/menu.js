@@ -12,7 +12,7 @@ const OTHER_PROBLEM = "Ada masalah. Coba lagi nanti.";
 
 const find = (id) => document.getElementById(id);
 
-export function setUpMenu({ storage, onSoundChange }) {
+export function setUpMenu({ storage, onSoundChange, onRestart }) {
   const settings = loadSettings(storage);
   let scores = null; // null until the server has answered
   let score = null; // the finished game's score, while it can still be saved
@@ -95,7 +95,7 @@ export function setUpMenu({ storage, onSoundChange }) {
       settings.name = name;
       saveSettings(storage, settings);
       find("save-score").hidden = true;
-      showBoardButton();
+      showSaveOffer();
       find("player-name").blur();
       showScores();
       showMessage(answer.rank ? `Hebat! Kamu di peringkat ${answer.rank}.` : "Skormu belum masuk 20 besar.");
@@ -107,29 +107,33 @@ export function setUpMenu({ storage, onSoundChange }) {
   });
 
   find("open-board").addEventListener("click", openBoard);
+  find("offer-save").addEventListener("click", openBoard);
+  find("offer-restart").addEventListener("click", onRestart);
   find("close-board").addEventListener("click", closeBoard);
   window.addEventListener("keydown", (event) => { if (event.key === "Escape") closeBoard(); });
 
   // ---------- Every frame ----------
 
   let shown = ""; // what the buttons show now. Changing HTML is slow, so we only do it when needed.
+  // Gives back true while the player can still save the score.
   function update(state, canRestart) {
     const isTitle = state.day === 1 && state.phase === "deliver" && !state.started;
     // After losing, the buttons wait as long as the restart does, so a fast tap cannot hit them by accident.
     const now = isTitle ? "title" : canRestart ? "lost" : "playing";
-    if (now === shown) return;
+    if (now === shown) return Boolean(score);
     shown = now;
 
     const finished = { day: state.day, portions: state.totalPortions };
     score = now === "lost" && earnsPlace(scores, finished) ? finished : null;
     if (now === "playing") myName = null;
     find("menu").hidden = now === "playing";
-    showBoardButton();
+    showSaveOffer();
+    return Boolean(score);
   }
 
-  function showBoardButton() {
-    find("open-board").classList.toggle("earned", Boolean(score));
-    find("open-board").textContent = score ? "Simpan skor" : "Papan skor";
+  function showSaveOffer() {
+    find("save-offer").hidden = !score;
+    if (score) find("offer-save").focus(); // so Enter works on a keyboard
   }
 
   // Read the list early, so we know at the end of a game if the score earns a place.

@@ -216,7 +216,7 @@ function drawGameOver(k, state, config, view) {
   drawResult(k, "HARI", state.day, -68, 44);
   drawResult(k, "PORSI", Math.round(state.totalPortions * counted), -18, 86);
   drawBest(k, view);
-  if (view.canRestart) drawRestartButton(k);
+  if (view.canRestart && !view.isSaveOffered) drawRestartButton(k); // the "Simpan skor" button uses the same place
   k.popTransform();
 }
 

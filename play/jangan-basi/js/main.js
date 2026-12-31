@@ -66,6 +66,7 @@ function freshView(best) {
     best,
     isNewBest: false,
     canRestart: false,
+    isSaveOffered: false, // the player can still save this score
   };
 }
 
@@ -83,13 +84,25 @@ window.addEventListener("resize", () => {
   if (isWaiting && Math.abs(bestScreenHeight() - config.screenHeight) > 10) window.location.reload();
 });
 
-const menu = setUpMenu({ storage, onSoundChange: setSoundOn });
+const menu = setUpMenu({ storage, onSoundChange: setSoundOn, onRestart: restart });
+
+// The HTML buttons on the game-over panel must grow and move with the game.
+// CSS uses these two numbers: the size of one game pixel, and where the game starts on the screen.
+function placeButtons() {
+  const scale = Math.min(window.innerWidth / config.screenWidth, window.innerHeight / config.screenHeight);
+  const top = (window.innerHeight - config.screenHeight * scale) / 2;
+  document.documentElement.style.setProperty("--game-pixel", `${scale}px`);
+  document.documentElement.style.setProperty("--game-top", `${top}px`);
+}
+window.addEventListener("resize", placeButtons);
+placeButtons();
 
 // ---------- Input ----------
 
 listenForTaps((side) => {
   const { state, view } = game;
   if (state.lost) {
+    if (view.isSaveOffered) return; // a tap that misses the button must not throw the score away
     if (canRestart(view.secondsSincePanel, config)) restart();
     else if (view.secondsSinceLoss > config.skipSceneAfter) view.secondsSinceLoss = Math.max(view.secondsSinceLoss, config.loseSceneSeconds);
     return;
@@ -166,7 +179,7 @@ k.onUpdate(() => {
   view.secondsSincePanel = Math.max(0, view.secondsSinceLoss - config.loseSceneSeconds);
   view.canRestart = canRestart(view.secondsSincePanel, config);
 
-  menu.update(state, view.canRestart);
+  view.isSaveOffered = menu.update(state, view.canRestart);
 
   // Move part of the remaining distance each frame: fast at first, then gentle.
   const follow = 1 - Math.exp(-config.cameraSpeed * seconds);

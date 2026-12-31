@@ -4,7 +4,7 @@ import { sideFromX } from "./rules.js";
 // and the keyboard belongs to the leaderboard while it is open.
 function isForMenu(event) {
   const isBoardOpen = !document.querySelector("#board").hidden;
-  return isBoardOpen || Boolean(event.target.closest?.("#menu"));
+  return isBoardOpen || Boolean(event.target.closest?.("#menu, #save-offer"));
 }
 
 // Turns touches, clicks and arrow keys into onSide("left") or onSide("right").
