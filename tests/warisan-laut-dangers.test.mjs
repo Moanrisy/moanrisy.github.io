@@ -88,7 +88,7 @@ test("every whirlpool can be escaped, with the slowest engine, from any side", (
     Object.assign(save.trip, { x: danger.x, y: danger.y });
     const angle = (turn * Math.PI) / 4;
     for (let t = 0; t < 20 && save.trip.danger; t += STEP) {
-      if (t > 2) voyage.sail(save, { x: danger.x + Math.cos(angle) * 200, y: danger.y + Math.sin(angle) * 200 }, STEP, config);
+      if (t > 2) voyage.steer(save, { x: danger.x + Math.cos(angle) * 200, y: danger.y + Math.sin(angle) * 200 }, STEP, config);
       const events = tickDanger(save, FREE, STEP, config);
       assert.ok(!events.includes("whirl-caught"), `seed ${seed}, turn ${turn}`);
       if (events.includes("whirl-survived")) break;
@@ -133,7 +133,7 @@ test("a whirlpool never steals the gas you need to get home", () => {
     let events = [];
     for (let i = 0; i < 1500 && !events.includes("last-chance"); i++) {
       const isMoving = i % 40 < 20;
-      events = isMoving ? voyage.sail(save, { x: random() * 600, y: danger.y - 100 }, STEP, config) : [];
+      events = isMoving ? voyage.steer(save, { x: random() * 600, y: danger.y - 100 }, STEP, config) : [];
       if (!events.includes("last-chance")) events.push(...tickDanger(save, FREE, STEP, config));
       if (events.includes("whirl-caught")) break;
     }
@@ -152,7 +152,7 @@ test("the ship warns early, and moving out of its way is enough", () => {
     for (let t = 0; !events.includes("ship-survived"); t += STEP) {
       if (t > 5) { // slow: 5 of the 8 seconds are already gone
         voyage.liftAnchor(save);
-        if (Math.abs(save.trip.y - LANE_Y) < 40) voyage.sail(save, { x, y: LANE_Y + side * 90 }, STEP, config);
+        if (Math.abs(save.trip.y - LANE_Y) < 40) voyage.steer(save, { x, y: LANE_Y + side * 90 }, STEP, config);
       }
       events = tickDanger(save, FREE, STEP, config);
       assert.ok(!events.includes("ship-caught"), `engine ${engine}, x ${x}`);

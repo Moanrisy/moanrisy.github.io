@@ -137,10 +137,59 @@ test("you steer from behind: left behind goes right, right behind goes left, mid
       Object.assign(save.trip, { x: 300, y: 1300, angle });
       const behind = angle + Math.PI - side * 0.6; // y points down, so angles grow clockwise
       const finger = { x: 300 + Math.cos(behind) * 40, y: 1300 + Math.sin(behind) * 40 };
-      voyage.sail(save, voyage.pushedFrom(save.trip, finger, config), 0.1, config);
+      voyage.steer(save, voyage.pushedFrom(save.trip, finger, config), 0.1, config);
       const turn = Math.atan2(Math.sin(save.trip.angle - angle), Math.cos(save.trip.angle - angle));
-      assert.ok(Math.abs(turn + side * 0.6) < 0.01, `direction ${i}, side ${side}: turned ${turn}`);
+      const most = config.steering.turnSpeed * 0.1;
+      assert.ok(Math.abs(turn + side * most) < 0.01, `direction ${i}, side ${side}: turned ${turn}`);
     }
+  }
+});
+test("the boat turns slowly, but always ends up in the wanted direction", () => {
+  for (const engine of [0, 3]) for (const wanted of [0, 1.5, 3.1, -2]) {
+    const save = atSea();
+    save.gas = 1e6;
+    save.upgrades.engine = engine;
+    Object.assign(save.trip, { x: 300, y: 1290, angle: 0 });
+    const start = { x: 300, y: 1290 };
+    const target = () => ({ x: save.trip.x + Math.cos(wanted) * 100, y: save.trip.y + Math.sin(wanted) * 100 });
+    let seconds = 0;
+    while (Math.cos(save.trip.angle - wanted) < 0.9999) {
+      voyage.steer(save, target(), 1 / 60, config);
+      seconds += 1 / 60;
+      assert.ok(seconds < 1.5, "never finished the turn");
+    }
+    assert.ok(Math.abs(seconds - Math.abs(wanted) / config.steering.turnSpeed) < 0.05);
+    assert.ok(distance(save.trip, start) < 80, "the turn needs too much room");
+  }
+});
+test("a boat against a coast or the edge of the map can always turn away", () => {
+  const places = [[12, 1300, Math.PI], [608, 1300, 0], ...config.islands.map((one) => [one.x, one.y + one.radius + config.boat.radius, -Math.PI / 2])];
+  for (const [x, y, angle] of places) for (const wobble of [-0.1, 0.1]) {
+    const save = atSea();
+    save.gas = 1e6;
+    Object.assign(save.trip, { x, y, angle });
+    const away = angle + Math.PI + wobble;
+    for (let t = 0; t < 4; t += 1 / 60) {
+      voyage.steer(save, { x: save.trip.x + Math.cos(away) * 100, y: save.trip.y + Math.sin(away) * 100 }, 1 / 60, config);
+    }
+    assert.ok(distance(save.trip, { x, y }) > 80, `stuck at ${x},${y}`);
+  }
+});
+test("turning around by hand at the last chance still gets you home", () => {
+  for (const engine of [0, 1, 2, 3]) for (const x of [40, 230, 310, 420, 580]) for (const gas of [600, 1500]) for (const lean of [-0.3, 0.3]) {
+    const save = atSea();
+    save.upgrades.engine = engine;
+    save.gas = gas;
+    let events = [];
+    for (let t = 0; t < 90 && !events.includes("last-chance"); t += 1 / 60) {
+      events = voyage.steer(save, { x: x + lean * 100, y: -500 }, 1 / 60, config);
+    }
+    assert.ok(events.includes("last-chance"));
+    for (let t = 0; t < 90 && !voyage.isInHarbour(save.trip, config); t += 1 / 60) {
+      const place = { ...config.harbour };
+      assert.ok(!voyage.steer(save, place, 1 / 60, config).includes("out-of-gas"), `engine ${engine}, x ${x}, gas ${gas}`);
+    }
+    assert.ok(voyage.isInHarbour(save.trip, config));
   }
 });
 test("a finger on the boat itself goes straight on", () => {
@@ -268,8 +317,8 @@ function flee(save, { surprise, isSailingAway = false, wobble = 0 }) {
     const { trip } = save;
     if (t >= surprise) {
       const angle = Math.atan2(config.harbour.y - trip.y, config.harbour.x - trip.x) + Math.sin(t * 1.3) * wobble;
-      voyage.sail(save, { x: trip.x + Math.cos(angle) * 100, y: trip.y + Math.sin(angle) * 100 }, 1 / 30, config);
-    } else if (isSailingAway) voyage.sail(save, { x: trip.x, y: trip.y - 100 }, 1 / 30, config);
+      voyage.steer(save, { x: trip.x + Math.cos(angle) * 100, y: trip.y + Math.sin(angle) * 100 }, 1 / 30, config);
+    } else if (isSailingAway) voyage.steer(save, { x: trip.x, y: trip.y - 100 }, 1 / 30, config);
     if (voyage.isInHarbour(trip, config)) return { isSafe: true, least };
     if (storms.tickStorm(save, false, 1 / 30, config).includes("storm-caught")) return { isSafe: false, least };
     least = Math.min(least, storms.secondsToStorm(save, config));

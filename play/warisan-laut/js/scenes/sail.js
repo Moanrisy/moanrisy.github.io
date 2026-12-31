@@ -26,7 +26,7 @@ export function drawSail(k, save, config, screen, time, view) {
   drawCoast(k, config, screen, camera, time);
   drawWhirl(k, trip, config, time);
   for (const spot of trip.spots) if (isVisible(spot, camera, screen)) drawSpot(k, spot, time);
-  if (view.sailTarget) drawTarget(k, view.isGoingHome ? view.sailTarget : justAhead(trip, view.sailTarget), time);
+  if (view.sailTarget) drawTarget(k, view.isGoingHome ? view.sailTarget : justAhead(trip), time);
 
   // Things that are lower on the screen are closer to us, so they are drawn later.
   const things = config.islands.map((island) => ({ y: island.y + island.radius, draw: () => drawIsland(k, island) }));
@@ -126,10 +126,8 @@ function drawSpot(k, spot, time) {
 }
 
 // While you steer, the ring shows where the boat is going, because your finger is behind it.
-function justAhead(trip, target) {
-  const way = { x: target.x - trip.x, y: target.y - trip.y };
-  const part = 28 / Math.hypot(way.x, way.y);
-  return { x: trip.x + way.x * part, y: trip.y + way.y * part };
+function justAhead({ x, y, angle }) {
+  return { x: x + Math.cos(angle) * 28, y: y + Math.sin(angle) * 28 };
 }
 
 function drawTarget(k, target, time) {

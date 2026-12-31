@@ -80,9 +80,31 @@ export function pushedFrom(trip, finger, config) {
   return { x: trip.x + direction.x * ahead, y: trip.y + direction.y * ahead };
 }
 
-// Sails towards `target` for one frame. Returns events:
+// The player steers. Like a real boat, it cannot turn at once: every frame the front turns a little
+// towards `target`, and the boat sails where its front points. Returns the same events as sail().
+export function steer(save, target, seconds, config) {
+  const { trip } = save;
+  if (!trip || trip.isAnchored) return [];
+  const { turnSpeed, slowestTurn, ahead } = config.steering;
+  const wanted = Math.atan2(target.y - trip.y, target.x - trip.x);
+  const turn = shortestTurn(trip.angle, wanted);
+  const most = turnSpeed * seconds;
+  const angle = trip.angle + Math.max(-most, Math.min(most, turn));
+  const front = { x: trip.x + Math.cos(angle) * ahead, y: trip.y + Math.sin(angle) * ahead };
+  const events = sail(save, front, seconds, config, Math.max(slowestTurn, Math.cos(turn)));
+  // Sliding along a coast must not turn the front back, or the boat could never turn away from it.
+  trip.angle = shortestTurn(0, angle);
+  return events;
+}
+
+// The smallest turn from one angle to another: between -PI (left) and PI (right).
+function shortestTurn(from, to) {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+// Sails straight towards `target` for one frame. PULANG uses this. `part` is the part of the full speed. Returns events:
 // "low-gas", "last-chance", "out-of-gas", "saved-by-harbour", "arrived".
-export function sail(save, target, seconds, config) {
+export function sail(save, target, seconds, config, part = 1) {
   const { trip } = save;
   const events = [];
   if (!trip || trip.isAnchored) return events;
@@ -92,7 +114,7 @@ export function sail(save, target, seconds, config) {
   const isPushed = isStormy(save);
   const isAutopilot = target === config.harbour;
   const obstacles = isAutopilot ? [...config.islands, ...eyeOf(trip, config)] : config.islands;
-  const way = upgradeValue(save, "engine", config) * seconds;
+  const way = upgradeValue(save, "engine", config) * seconds * part;
   let left = isPushed ? way : Math.min(way, save.gas);
   // Short steps, so a slow phone cannot make the boat jump through a rock.
   while (left > 0) {
@@ -132,7 +154,9 @@ export function sail(save, target, seconds, config) {
 // PULANG steers straight to the harbour, so it never needs to be stopped.
 export function isLastChance(save, target, config) {
   if (target === config.harbour || save.trip.warnings === 2) return false;
-  return save.gas <= gasToGetHome(save.trip, config) + config.gas.lastChance;
+  const { lastChance, turnSeconds } = config.gas;
+  const toTurn = upgradeValue(save, "engine", config) * turnSeconds;
+  return save.gas <= gasToGetHome(save.trip, config) + lastChance + toTurn;
 }
 
 // If the target is on an island or on land, aim for the closest water instead.

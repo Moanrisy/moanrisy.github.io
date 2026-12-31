@@ -40,6 +40,8 @@ export const CONFIG = {
   steering: {
     deadZone: 6, // closer to the middle of the boat than this, it just goes straight on
     ahead: 100, // how far in front of the boat it aims
+    turnSpeed: 2.4, // how fast the boat turns, in radians per second. Half a circle is 3.14, so that takes 1.3 seconds
+    slowestTurn: 0.25, // in a sharp turn the boat slows down to this part of its speed, so it does not need much room
   },
 
   // One unit of gas moves the boat one pixel. 100 units are shown as 1 liter.
@@ -50,6 +52,7 @@ export const CONFIG = {
     detour: 1.06, // a little extra, because nobody sails a perfectly straight line
     warnSeconds: 2, // the first warning comes this long before the last safe moment
     lastChance: 12, // gas left over when the boat stops by itself at the last safe moment
+    turnSeconds: 0.5, // extra gas left over, in seconds of sailing, because turning around takes a longer way
   },
 
   // The four numbers are: what you start with, then upgrade 1, 2 and 3.

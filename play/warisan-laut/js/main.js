@@ -491,7 +491,8 @@ function sailOneFrame(seconds) {
   }
   if (view.sailTarget) {
     const before = { x: save.trip.x, y: save.trip.y };
-    const events = voyage.sail(save, view.sailTarget, seconds, config);
+    const move = view.sailTarget === config.harbour ? voyage.sail : voyage.steer; // PULANG or the player
+    const events = move(save, view.sailTarget, seconds, config);
     react(events.filter((event) => event !== "arrived"));
     if (!save.trip) return; // the trip ended in this frame
     view.isMoving = Math.hypot(save.trip.x - before.x, save.trip.y - before.y) > 0.01;
