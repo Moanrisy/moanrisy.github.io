@@ -130,6 +130,7 @@ function nameChosen(text) {
   playSound("day-start");
   showScreen();
   toast(`Selamat pagi, ${save.fisher.name}!`, { picture: "icon-person" });
+  if (!writeSave(storage, save)) toast("Browser ini tidak bisa menyimpan permainanmu.", { kind: "bad", seconds: 6 });
 }
 
 function continueFamily() {
@@ -276,17 +277,20 @@ const MESSAGES = {
   "box-full": ["Kotak ikan penuh. Ayo pulang!", { picture: "icon-box" }],
   "no-bait": ["Cacing habis. Ganti umpan, atau pulang.", { picture: "icon-bait-basic" }],
   "treasure": ["Peti harta didapat!", { picture: "chest", kind: "good" }],
-  "low-gas": ["Bensin tinggal cukup untuk pulang!", { picture: "icon-gas", kind: "bad", seconds: 4 }],
+  "low-gas": ["Bensin menipis. Sebentar lagi harus pulang!", { picture: "icon-gas", seconds: 3 }],
+  "last-chance": ["Bensin hanya cukup untuk pulang! Tekan PULANG.", { picture: "icon-gas", kind: "bad", seconds: 6 }],
 };
-const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no" }; // the others have their own sound
+const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no", "last-chance": "low-gas" }; // the others have their own sound
 
 function react(events) {
   for (const event of events) {
     playSound(SOUNDS[event] ?? event);
+    if (event === "last-chance") clearToasts(); // nothing may hide this one
     if (MESSAGES[event]) toast(...MESSAGES[event]);
     if (event === "bite") navigator.vibrate?.(120);
     if (event === "hooked") showLessonOnce("reel");
     if (event === "caught") showCatch();
+    if (event === "last-chance") letGo(); // the player must choose again to sail on
     if (event === "saved-by-harbour") dockBoat();
     if (event === "out-of-gas") loseFisher();
     if (["missed", "escaped", "caught", "cast"].includes(event)) keep();
@@ -339,6 +343,9 @@ function sailOneFrame(seconds) {
   if (input.isHolding && input.place) {
     // The camera moves with the boat, so a finger that stays still keeps pointing ahead.
     view.sailTarget = { x: input.place.x + view.camera.x, y: input.place.y + view.camera.y };
+  } else if (input.arrow) {
+    view.isGoingHome = false;
+    view.sailTarget = { x: save.trip.x + input.arrow.x * 100, y: save.trip.y + input.arrow.y * 100 };
   } else if (view.isGoingHome) {
     view.sailTarget = config.harbour;
   }
@@ -396,3 +403,4 @@ k.onDraw(() => {
 document.getElementById("loading").remove();
 setMuted(save.isMuted);
 showScreen();
+checkAchievements(); // the page may have closed just before a prize was given

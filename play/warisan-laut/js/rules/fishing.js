@@ -10,7 +10,7 @@ import { earn, upgradeValue } from "./home.js";
 import { currentSpot } from "./voyage.js";
 
 export function newSession() {
-  return { phase: "ready", seconds: 0, waitSeconds: 0, fishId: null, bait: null, game: null, result: null };
+  return { phase: "ready", seconds: 0, waitSeconds: 0, fishId: null, bait: null, game: null, result: null, restSeconds: 0 };
 }
 
 function goTo(session, phase) {
@@ -74,6 +74,7 @@ export function press(save, session, config, random) {
 }
 
 function cast(save, session, config, random) {
+  if (session.seconds < session.restSeconds) return [];
   if (isBoxFull(save, config)) return ["box-full"];
   const bait = usableBait(save);
   if (!bait) return ["no-bait"];
@@ -108,6 +109,7 @@ export function tickFishing(save, session, isHolding, seconds, config, random) {
   }
   if (session.phase === "bite" && session.seconds > config.fishing.biteSeconds) {
     goTo(session, "ready");
+    session.restSeconds = config.fishing.restSeconds;
     return ["missed"];
   }
   if (session.phase !== "reeling") return [];
@@ -116,6 +118,7 @@ export function tickFishing(save, session, isHolding, seconds, config, random) {
   if (session.game.result === "escaped") {
     save.stats.escaped += 1;
     goTo(session, "ready");
+    session.restSeconds = config.fishing.restSeconds;
     events.push("escaped");
   }
   if (session.game.result === "caught") {

@@ -46,7 +46,7 @@ export function openShop(save, actions) {
         const price = home.upgradePrice(save, id, CONFIG);
         return row({
           picture: `icon-${id}`,
-          name: UPGRADE_TEXTS[id].names[save.upgrades[id]],
+          name: UPGRADE_TEXTS[id].names[Math.min(3, save.upgrades[id] + 1)], // what you will get, not what you have
           text: UPGRADE_TEXTS[id].text,
           level: save.upgrades[id],
           button: price === null ? "Terbaik" : rupiah(price),

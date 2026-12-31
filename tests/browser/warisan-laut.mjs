@@ -55,7 +55,7 @@ async function play(name, story) {
     async begin(fisherName) {
       await page.goto(GAME_URL);
       await page.fill("input", fisherName);
-      await player.press("text=Mulai hidup baru");
+      await player.press("button[type=submit]");
       await page.waitForSelector(".start");
     },
   };
@@ -166,15 +166,22 @@ await Promise.all([
     assert.equal(await page.locator(".who b").count(), 0);
     await player.press(".start");
     await player.press("text=Siap!");
-    await look((game) => { game.save.trip.y = 1200; game.save.gas = 20; game.save.upgrades.rod = 2; });
+    await look((game) => { game.save.trip.y = 1200; game.save.gas = 400; game.save.upgrades.rod = 2; });
     await touch(195, 200);
+    await waitFor((game) => game.save.trip.warnings === 2); // the boat stops at the last safe moment
+    await page.waitForTimeout(600);
+    assert.ok(await look((game) => game.save.gas > 100 && !game.view.isMoving));
+    await picture("last-chance");
+    await lift();
+    await look((game) => { game.save.gas = 20; }); // skip the long way
+    await touch(195, 200); // sail on anyway
     await waitFor((game) => game.save.screen === "lost");
     await lift();
     await picture("lost");
     await page.reload(); // closing the page must not bring the fisher back
     await player.press("text=Teruskan warisan");
     await page.fill("input", "Sari");
-    await player.press("text=Mulai hidup baru");
+    await player.press("button[type=submit]");
     const { graves, fisher, upgrades } = await look((game) => game.save);
     assert.deepEqual([graves.length, fisher.name, fisher.generation, upgrades.rod], [1, "Sari", 2, 2]);
     await player.press("text=Makam");
@@ -190,6 +197,9 @@ await Promise.all([
     await page.focus("text=Siap!");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
+    await page.keyboard.down("ArrowUp");
+    await waitFor((game) => game.save.trip.y < 1500);
+    await page.keyboard.up("ArrowUp");
     await page.keyboard.press(" "); // drop the anchor
     await page.waitForSelector("text=Memancing");
     await page.focus("text=Siap!");

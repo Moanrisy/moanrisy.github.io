@@ -135,7 +135,7 @@ function repairTrip(old, config) {
     angle: number(old.angle, -7, 7, -Math.PI / 2),
     seconds: number(old.seconds, 0, 1e9, 0),
     isAnchored: old.isAnchored === true,
-    hasWarned: old.hasWarned === true,
+    warnings: whole(old.warnings, 0, 2, 0),
     spots: list(old.spots).filter((spot) =>
       Number.isFinite(spot?.x) && Number.isFinite(spot?.y) && Number.isFinite(spot?.stock) && SIGNS.includes(spot?.sign)),
   };

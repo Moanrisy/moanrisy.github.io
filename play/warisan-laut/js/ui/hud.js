@@ -10,7 +10,7 @@ import { pictureUrl } from "../art/load-art.js";
 import { el, icon, rupiah, setText } from "./dom.js";
 
 const root = document.getElementById("hud");
-const SEASON_NAMES = { kemarau: "Kemarau", hujan: "Musim Hujan" };
+const SEASON_NAMES = { kemarau: "Musim Kemarau", hujan: "Musim Hujan" };
 let parts = {};
 
 // When new buttons appear under a finger, a fast second tap would press them by accident.
@@ -137,7 +137,8 @@ export function updateSeaHud(save, session, view) {
   parts.lift.disabled = session.phase === "reeling" || session.phase === "bite";
   parts.bait.disabled = session.phase !== "ready";
   setText(parts.homeText, isHome ? "Sandar" : view.isGoingHome ? "Berhenti" : "Pulang");
-  setClass(parts.home, `round go-home ${isHome ? "green" : ""} ${view.isGoingHome ? "on" : ""}`);
+  const mustGoHome = gasStatus(save, CONFIG) !== "ok" && !view.isGoingHome;
+  setClass(parts.home, `round go-home ${isHome ? "green" : ""} ${view.isGoingHome ? "on" : ""} ${mustGoHome ? "red pulse" : ""}`);
   const toHome = Math.atan2(CONFIG.harbour.y - trip.y, CONFIG.harbour.x - trip.x);
   parts.arrow.style.transform = `rotate(${Math.round((toHome * 180) / Math.PI + 90)}deg)`;
 

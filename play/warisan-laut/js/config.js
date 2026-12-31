@@ -42,8 +42,8 @@ export const CONFIG = {
     pricePerLiter: 2000,
     unitsPerLiter: 100,
     detour: 1.06, // a little extra, because nobody sails a perfectly straight line
-    warnExtra: 1.25, // warn while there is still 25% more than you need
-    warnMargin: 40,
+    warnSeconds: 3, // the first warning comes this long before the last safe moment
+    lastChance: 12, // gas left over when the boat stops by itself at the last safe moment
   },
 
   // The four numbers are: what you start with, then upgrade 1, 2 and 3.
@@ -71,6 +71,7 @@ export const CONFIG = {
     emptySeaRare: 0.25, // and uncommon fish are this much rarer
     biteSeconds: 1.8, // how long you have to react
     treasureChance: 0.15,
+    restSeconds: 0.6, // after losing a fish, a late tap must not throw the next bait away
     resultDelay: 0.7, // fast tapping must not close the catch card before you see it
   },
 

@@ -147,14 +147,40 @@ test("the boat stays in the sea and out of islands, even with huge frames", () =
     for (const island of config.islands) assert.ok(distance(save.trip, island) >= island.radius + config.boat.radius - 0.5);
   }
 });
-test("the warning comes before it is too late", () => {
-  const save = atSea();
-  const events = [];
-  while (!events.includes("low-gas")) events.push(...voyage.sail(save, { x: 310, y: 40 }, 1 / 60, config));
-  while (!voyage.isInHarbour(save.trip, config)) {
-    const now = voyage.sail(save, config.harbour, 1 / 60, config);
-    assert.ok(!now.includes("out-of-gas"));
+test("the boat stops at the last safe moment, after an early warning", () => {
+  for (const level of [0, 1, 2, 3]) for (const gas of [600, 1000]) for (const x of [40, 310, 580]) {
+    const save = atSea();
+    save.upgrades.engine = level;
+    save.gas = gas;
+    let warnedAt = null;
+    let time = 0;
+    let events = [];
+    while (!events.includes("last-chance")) {
+      events = voyage.sail(save, { x, y: 40 }, 1 / 60, config);
+      time += 1 / 60;
+      if (events.includes("low-gas")) warnedAt = time;
+      assert.ok(time < 60);
+    }
+    assert.ok(time - warnedAt > 1.5, `${level} ${gas} ${x}: only ${time - warnedAt} seconds`);
+    while (!voyage.isInHarbour(save.trip, config)) {
+      assert.ok(!voyage.sail(save, config.harbour, 1 / 60, config).includes("out-of-gas"));
+    }
   }
+});
+test("you can still sail on after the last chance, and only then get lost", () => {
+  const save = atSea();
+  assert.ok(!sailTo(save, { x: 310, y: 40 }, 0.1).includes("out-of-gas"));
+  const events = sailTo(save, { x: 310, y: 40 });
+  assert.ok(events.indexOf("last-chance") >= 0 && events.at(-1) === "out-of-gas");
+  assert.equal(events.filter((event) => event === "last-chance").length, 1);
+});
+test("a late tap does not throw away the next bait", () => {
+  const save = atSea();
+  const session = { ...fishing.newSession(), phase: "bite", fishId: "teri", bait: "basic" };
+  assert.deepEqual(fishing.tickFishing(save, session, false, 5, config, seeded()), ["missed"]);
+  assert.deepEqual(fishing.press(save, session, config, seeded()), []);
+  fishing.tickFishing(save, session, false, 1, config, seeded());
+  assert.deepEqual(fishing.press(save, session, config, seeded()), ["cast"]);
 });
 test("no gas at sea ends the trip, but in the harbour it is safe", () => {
   const save = atSea();

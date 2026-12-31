@@ -15,11 +15,14 @@
     <!-- KAPLAY draws the world in the canvas. Text, buttons and menus are normal HTML on top of it. -->
     <p id="loading">Memuat...</p>
     <script>
+      // KAPLAY asks for gamepads on every frame, but a few browsers do not have them.
+      navigator.getGamepads ??= () => [];
+
       // If a file is lost on a bad connection, say so. Otherwise the page would just stay empty.
       window.addEventListener("error", (event) => {
         const isPicture = event.target.tagName === "IMG" || event.target.tagName === "LINK";
         const loading = document.getElementById("loading");
-        if (loading && !isPicture) loading.textContent = "Gagal memuat. Periksa internetmu, lalu muat ulang halaman ini.";
+        if (loading && !isPicture) loading.textContent = "Gagal memuat. Periksa internetmu dan muat ulang, atau coba browser lain.";
       }, true); // true: files that fail to load do not "bubble", so we must listen earlier
     </script>
     <main id="stage">

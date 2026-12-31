@@ -1,20 +1,34 @@
 // Turns fingers, the mouse and the keyboard into two simple things:
 //   input.isHolding   is somebody holding right now?
 //   input.place       where on the screen, in game pixels (null when only a key is held)
+//   input.arrow       which way the arrow keys (or WASD) point, or null
 import { toGamePlace } from "./stage.js";
 
-export const input = { isHolding: false, place: null };
+export const input = { isHolding: false, place: null, arrow: null };
 
 const fingers = new Set(); // two thumbs may overlap, so we count fingers instead of using true/false
 let isKeyHeld = false;
 
+const ARROWS = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0],
+};
+const heldArrows = new Set();
+
 function update() {
   input.isHolding = fingers.size > 0 || isKeyHeld;
   if (fingers.size === 0) input.place = null;
+  let [x, y] = [0, 0];
+  for (const code of heldArrows) {
+    x += ARROWS[code][0];
+    y += ARROWS[code][1];
+  }
+  input.arrow = x || y ? { x, y } : null; // left and right together mean: do not move
 }
 
 export function letGo() {
   fingers.clear();
+  heldArrows.clear();
   isKeyHeld = false;
   update();
 }
@@ -47,6 +61,11 @@ for (const name of ["pointerup", "pointercancel"]) {
 export function listenForKeys(isPlaying, onKey) {
   window.addEventListener("keydown", (event) => {
     if (event.target.tagName === "INPUT" || event.repeat) return;
+    if (ARROWS[event.code] && isPlaying()) {
+      event.preventDefault();
+      heldArrows.add(event.code);
+      update();
+    }
     if (event.key === " ") {
       // Menus use the space bar in the normal way: it presses the button that has the focus.
       if (!isPlaying()) return;
@@ -58,6 +77,7 @@ export function listenForKeys(isPlaying, onKey) {
     if (onKey(event.key)) event.stopImmediatePropagation();
   });
   window.addEventListener("keyup", (event) => {
+    if (heldArrows.delete(event.code)) update();
     if (event.key !== " ") return;
     if (isPlaying()) event.preventDefault(); // or the browser would also press the focused button
     isKeyHeld = false;

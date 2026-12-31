@@ -22,7 +22,7 @@ export function openNameForm(save, onName) {
       field.blur(); // closes the phone keyboard
       onName(field.value);
     },
-  }, field, message, el("button", { class: "big green", type: "submit" }, "Mulai hidup baru"));
+  }, field, message, el("button", { class: "big green", type: "submit" }, parent ? "Lanjutkan" : "Mulai"));
 
   openPanel({ className: "name-form", canClose: false },
     el("h1", { class: "logo" }, "Warisan", el("br"), "Laut"),

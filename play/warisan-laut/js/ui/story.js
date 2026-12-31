@@ -23,7 +23,7 @@ export function openCatchCard(result, whenClosed) {
       ? el("p", { class: "released" }, icon("icon-camera"), "Ikan ini dilindungi. Kamu memotretnya, melepasnya, dan mendapat hadiah dari peneliti!")
       : result.isNew && el("p", {}, fish.fact),
     treasure,
-    el("button", { class: "tap" }, "Tap untuk lanjut"),
+    el("button", { class: "tap" }, "Ketuk untuk lanjut"),
   );
   panel.querySelector(".tap").focus({ preventScroll: true }); // so Enter and Space work too
 }
@@ -43,9 +43,9 @@ export function openLostStory(save, onNext) {
 }
 
 const LESSONS = {
-  sail: ["icon-anchor", "Berlayar", ["Tahan jarimu di laut. Perahu akan ke sana.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Tanda di bensin menunjukkan batas untuk pulang."]],
+  sail: ["icon-anchor", "Berlayar", ["Tahan jarimu di laut. Perahu akan ke sana.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Garis putih di bensin = batas untuk pulang."]],
   fish: ["icon-hook", "Memancing", ["Tekan LEMPAR, lalu tunggu.", "Saat tanda seru muncul, cepat tekan TARIK!"]],
-  reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meteran penuh."]],
+  reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh."]],
 };
 
 export function openLesson(save, id, whenClosed) {
@@ -55,8 +55,9 @@ export function openLesson(save, id, whenClosed) {
     save.hasSeenHelp[id] = true;
     whenClosed();
   };
-  openPanel({ title, picture, whenClosed: understood, className: "lesson" },
+  const panel = openPanel({ title, picture, whenClosed: understood, className: "lesson" },
     el("ul", {}, lines.map((text) => el("li", {}, text))),
     el("button", { class: "big green", onclick: closePanel }, "Siap!"),
   );
+  panel.querySelector(".big").focus({ preventScroll: true });
 }

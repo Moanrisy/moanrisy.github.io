@@ -11,7 +11,7 @@ export function startTrip(save, config, random) {
     seconds: 0,
     isAnchored: false,
     spots: makeSpots(config, random),
-    hasWarned: false,
+    warnings: 0, // 0 = none yet, 1 = "turn back soon", 2 = stopped at the last safe moment
   };
   save.screen = "sea";
   save.stats.trips += 1;
@@ -43,20 +43,24 @@ export function gasStatus(save, config) {
   const needed = gasToGetHome(save.trip, config);
   if (needed === 0) return "ok";
   if (save.gas < needed) return "danger";
-  return save.gas < needed * config.gas.warnExtra + config.gas.warnMargin ? "turn-back" : "ok";
+  // Sailing away costs double: you use gas, and the way home gets longer too.
+  const margin = upgradeValue(save, "engine", config) * config.gas.warnSeconds * (1 + config.gas.detour);
+  return save.gas < needed + margin ? "turn-back" : "ok";
 }
 
 export function isInHarbour(trip, config) {
   return distance(trip, config.harbour) <= config.harbour.radius;
 }
 
-// Sails towards `target` for one frame. Returns events: "low-gas", "out-of-gas", "arrived".
+// Sails towards `target` for one frame. Returns events:
+// "low-gas", "last-chance", "out-of-gas", "saved-by-harbour", "arrived".
 export function sail(save, target, seconds, config) {
   const { trip } = save;
   const events = [];
   if (!trip || trip.isAnchored) return events;
 
   const goal = reachableTarget(target, config);
+  const neededBefore = gasToGetHome(trip, config);
   let left = Math.min(upgradeValue(save, "engine", config) * seconds, save.gas);
   // Short steps, so a slow phone cannot make the boat jump through a rock.
   while (left > 0) {
@@ -68,6 +72,11 @@ export function sail(save, target, seconds, config) {
     const moved = moveStep(trip, goal, step, config);
     left -= step;
     save.gas = Math.max(0, save.gas - moved); // pushing against the shore uses no gas
+    if (isLastChance(save, neededBefore, config)) {
+      trip.warnings = 2;
+      events.push("last-chance");
+      break; // stop here. Sailing on is possible, but then it is the player's own choice
+    }
   }
   trip.seconds += seconds;
 
@@ -75,13 +84,20 @@ export function sail(save, target, seconds, config) {
     save.gas = 0;
     // Drifting into the harbour with an empty tank is a lucky escape, not a loss.
     events.push(isInHarbour(trip, config) ? "saved-by-harbour" : "out-of-gas");
-  } else if (!trip.hasWarned && gasStatus(save, config) !== "ok") {
-    trip.hasWarned = true;
+  } else if (isInHarbour(trip, config)) {
+    trip.warnings = 0;
+  } else if (trip.warnings === 0 && gasStatus(save, config) !== "ok") {
+    trip.warnings = 1;
     events.push("low-gas");
-  } else if (trip.hasWarned && isInHarbour(trip, config)) {
-    trip.hasWarned = false;
   }
   return events;
+}
+
+function isLastChance(save, neededBefore, config) {
+  if (save.trip.warnings === 2) return false;
+  const needed = gasToGetHome(save.trip, config);
+  const isSailingAway = needed > neededBefore;
+  return isSailingAway && save.gas <= needed + config.gas.lastChance;
 }
 
 // If the finger is on an island or on land, aim for the closest water instead.

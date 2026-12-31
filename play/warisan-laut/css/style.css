@@ -56,7 +56,8 @@ small { font-size: calc(var(--u) * 8.6); line-height: 1.2; }
 .topbar .pixel { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
 .topbar.sea { gap: calc(var(--u) * 2.5); font-size: calc(var(--u) * 9.1); }
 .topbar.sea strong { min-width: calc(var(--u) * 36); }
-.sound { padding: calc(var(--u) * 2); margin: calc(var(--u) * -2); }
+/* A finger needs more room than the small picture shows. */
+.sound, .count { padding: calc(var(--u) * 6) calc(var(--u) * 3); margin: calc(var(--u) * -6) calc(var(--u) * -3); }
 
 .gas { position: relative; flex: 1; height: calc(var(--u) * 8); border: calc(var(--u) * 1) solid var(--wood-light); background: #4b3b5c; }
 .gas .fill { position: absolute; inset: 0 auto 0 0; background: var(--green-light); }
@@ -145,7 +146,7 @@ button:disabled { opacity: .5; cursor: default; }
 .content { padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 6); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--wood) transparent; }
 .content button { touch-action: pan-y; }
 .big { width: 100%; min-height: calc(var(--u) * 24); margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 12.7); font-weight: 400; padding-bottom: calc(var(--u) * 2); }
-.sticky { position: sticky; bottom: 0; }
+.sticky { position: sticky; bottom: 0; box-shadow: inset 0 calc(var(--u) * -2) 0 var(--edge), 0 calc(var(--u) * 6) 0 var(--cream); }
 .money { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 12.7); position: sticky; top: calc(var(--u) * -3); z-index: 1; background: var(--cream); padding: calc(var(--u) * 2) 0; }
 .row { display: flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 3) 0; border-bottom: calc(var(--u) * .5) solid #dcb878; }
 .row > .pixel { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
@@ -185,6 +186,8 @@ dd { margin: 0; text-align: right; }
 .grave strong, .grave small { display: block; }
 .grave .pixel { width: calc(var(--u) * 26); height: calc(var(--u) * 30); }
 .grave .fish { width: calc(var(--u) * 34); }
+/* A small phone with an open keyboard: keep the name and the button visible. */
+.name-form:focus-within .portrait, .name-form:focus-within .error:empty { display: none; }
 
 /* The name form stays high, because the phone keyboard covers the lower half. */
 .name-form-shade { align-items: start; background: none; padding-top: calc(var(--u) * 20); }

@@ -1,7 +1,7 @@
 export const BAIT_TEXTS = {
   basic: { name: "Cacing", text: "Gratis 12 setiap pagi" },
   shrimp: { name: "Udang", text: "Ikan lebih cepat datang" },
-  special: { name: "Umpan Emas", text: "Ikan langka dan bintang" },
+  special: { name: "Umpan Emas", text: "Ikan langka lebih sering" },
 };
 
 // Four names: what you start with, then upgrade 1, 2 and 3.
