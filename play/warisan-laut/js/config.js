@@ -142,7 +142,7 @@ export const CONFIG = {
     chance: 0.24, // of a trip without a storm. Fewer really happen: each needs its own area or time
     wait: [4, 20], // seconds in the right place before the ship or the squid comes
     whirl: { radius: 72, eye: 22, pull: 34, sinkSeconds: 5 }, // the pull must stay below the slowest engine
-    ship: { warnSeconds: 8, nearSeconds: 3, speed: 90, halfLength: 44, halfWidth: 13 },
+    ship: { warnSeconds: 10, nearSeconds: 3, speed: 90, halfLength: 44, halfWidth: 13 },
     squid: { attackSeconds: 10, nearSeconds: 4 },
     leak: { bumps: 2, sinkSeconds: 30, bailSeconds: 6 },
   },

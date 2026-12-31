@@ -52,7 +52,7 @@ A catch where the fish never leaves the green bar is "Mantap!": +1 star, its own
 Never two at once, none in a fisher's first 3 days, always a warning first. About one trip in four that has no storm gets one of the first three, but it only happens if you go to its area at the right time. Numbers: `dangers` and `oldAge` in `config.js`. Rules: `rules/dangers.js`.
 
 - **Whirlpool** (Laut Dalam): pulls slower than the slowest engine. Only 5 seconds in the middle is fatal. PULANG sails around it.
-- **Big ship** (Laut Lepas, night): crosses through the place where you were, 8 seconds after its horn.
+- **Big ship** (Laut Lepas, night): crosses through the place where you were, 10 seconds after its horn.
 - **Giant squid** (Laut Dalam, night, while anchored): leave within 10 seconds.
 - **Leak**: the second time that the player rams a small rock on one trip. Hold TIMBA and go home. PULANG never hits rocks.
 - **Old age**: after 10 to 13 days the fisher dies in peace while sleeping. Nothing is lost, and the child gets Rp50.000.

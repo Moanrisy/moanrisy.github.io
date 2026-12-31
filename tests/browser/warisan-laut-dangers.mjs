@@ -111,8 +111,8 @@ await Promise.all([
     await touch([[width / 2, 160]]);
     await page.waitForTimeout(900);
     await picture("above");
+    await waitFor(isStat("ships")); // hold on: the boat needs time to turn around first
     await lift();
-    await waitFor(isStat("ships"));
     assert.equal(await look((game) => game.save.screen), "sea");
   }),
 

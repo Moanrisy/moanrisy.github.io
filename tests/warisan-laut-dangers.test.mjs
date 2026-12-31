@@ -150,7 +150,7 @@ test("the ship warns early, and moving out of its way is enough", () => {
     assert.deepEqual(tickDanger(save, FREE, STEP, config), ["ship-warning"]);
     let events = [];
     for (let t = 0; !events.includes("ship-survived"); t += STEP) {
-      if (t > 5) { // slow: 5 of the 8 seconds are already gone
+      if (t > 7) { // slow: 7 of the 10 seconds are already gone
         voyage.liftAnchor(save);
         if (Math.abs(save.trip.y - LANE_Y) < 40) voyage.steer(save, { x, y: LANE_Y + side * 90 }, STEP, config);
       }
