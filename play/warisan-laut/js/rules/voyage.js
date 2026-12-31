@@ -1,0 +1,167 @@
+// Sailing: moving the boat, using gas, anchoring and docking.
+import { distance, makeSpots, spotAt } from "./sea.js";
+import { upgradeValue } from "./home.js";
+
+export function startTrip(save, config, random) {
+  const { harbour } = config;
+  save.trip = {
+    x: harbour.x,
+    y: harbour.y - 8,
+    angle: -Math.PI / 2, // facing up, out to sea
+    seconds: 0,
+    isAnchored: false,
+    spots: makeSpots(config, random),
+    hasWarned: false,
+  };
+  save.screen = "sea";
+  save.stats.trips += 1;
+  return ["start"];
+}
+
+// The gas bar must never lie, so this counts the way around every island between you and home.
+export function gasToGetHome(trip, config) {
+  let way = distance(trip, config.harbour) - config.harbour.radius;
+  if (way <= 0) return 0;
+  for (const island of config.islands) {
+    const edge = island.radius + config.boat.radius;
+    // Half a circle is longer than the straight line through it by (pi - 2) times the radius.
+    if (distanceToWay(island, trip, config.harbour) < edge) way += (Math.PI - 2) * edge;
+  }
+  return way * config.gas.detour;
+}
+
+// How close the straight line from `from` to `to` passes by `point`.
+function distanceToWay(point, from, to) {
+  const way = { x: to.x - from.x, y: to.y - from.y };
+  const along = ((point.x - from.x) * way.x + (point.y - from.y) * way.y) / (way.x ** 2 + way.y ** 2);
+  const part = Math.max(0, Math.min(1, along));
+  return distance(point, { x: from.x + way.x * part, y: from.y + way.y * part });
+}
+
+// "ok", "turn-back" (still enough, but go now) or "danger" (probably too late)
+export function gasStatus(save, config) {
+  const needed = gasToGetHome(save.trip, config);
+  if (needed === 0) return "ok";
+  if (save.gas < needed) return "danger";
+  return save.gas < needed * config.gas.warnExtra + config.gas.warnMargin ? "turn-back" : "ok";
+}
+
+export function isInHarbour(trip, config) {
+  return distance(trip, config.harbour) <= config.harbour.radius;
+}
+
+// Sails towards `target` for one frame. Returns events: "low-gas", "out-of-gas", "arrived".
+export function sail(save, target, seconds, config) {
+  const { trip } = save;
+  const events = [];
+  if (!trip || trip.isAnchored) return events;
+
+  const goal = reachableTarget(target, config);
+  let left = Math.min(upgradeValue(save, "engine", config) * seconds, save.gas);
+  // Short steps, so a slow phone cannot make the boat jump through a rock.
+  while (left > 0) {
+    if (distance(trip, goal) <= config.boat.stopDistance) {
+      events.push("arrived");
+      break;
+    }
+    const step = Math.min(left, 2);
+    const moved = moveStep(trip, goal, step, config);
+    left -= step;
+    save.gas = Math.max(0, save.gas - moved); // pushing against the shore uses no gas
+  }
+  trip.seconds += seconds;
+
+  if (save.gas < 0.01) {
+    save.gas = 0;
+    // Drifting into the harbour with an empty tank is a lucky escape, not a loss.
+    events.push(isInHarbour(trip, config) ? "saved-by-harbour" : "out-of-gas");
+  } else if (!trip.hasWarned && gasStatus(save, config) !== "ok") {
+    trip.hasWarned = true;
+    events.push("low-gas");
+  } else if (trip.hasWarned && isInHarbour(trip, config)) {
+    trip.hasWarned = false;
+  }
+  return events;
+}
+
+// If the finger is on an island or on land, aim for the closest water instead.
+function reachableTarget(target, config) {
+  const goal = keepInSea({ ...target }, config);
+  for (const island of config.islands) {
+    const edge = island.radius + config.boat.radius + 1;
+    const gap = distance(goal, island);
+    if (gap >= edge) continue;
+    const push = gap === 0 ? { x: 0, y: 1 } : { x: (goal.x - island.x) / gap, y: (goal.y - island.y) / gap };
+    goal.x = island.x + push.x * edge;
+    goal.y = island.y + push.y * edge;
+  }
+  return keepInSea(goal, config);
+}
+
+function keepInSea(place, config) {
+  place.x = Math.max(12, Math.min(config.world.width - 12, place.x));
+  place.y = Math.max(config.harbour.y - config.areas.at(-1).to + 12, Math.min(config.shoreY, place.y));
+  return place;
+}
+
+function moveStep(trip, goal, step, config) {
+  const before = { x: trip.x, y: trip.y };
+  const gap = distance(trip, goal);
+  let direction = { x: (goal.x - trip.x) / gap, y: (goal.y - trip.y) / gap };
+
+  for (const island of config.islands) {
+    const edge = island.radius + config.boat.radius;
+    const toIsland = { x: island.x - trip.x, y: island.y - trip.y };
+    const islandGap = Math.hypot(toIsland.x, toIsland.y);
+    if (islandGap > edge + 1.5 || islandGap === 0) continue;
+    const isHeadingIn = direction.x * toIsland.x + direction.y * toIsland.y > 0;
+    if (!isHeadingIn) continue;
+    // Follow the coast on the side that is closer to where we want to go.
+    const side = direction.x * toIsland.y - direction.y * toIsland.x >= 0 ? 1 : -1;
+    direction = { x: (side * toIsland.y) / islandGap, y: (-side * toIsland.x) / islandGap };
+  }
+
+  const length = Math.min(step, gap);
+  trip.x += direction.x * length;
+  trip.y += direction.y * length;
+  for (const island of config.islands) pushOut(trip, island, config);
+  keepInSea(trip, config);
+
+  const moved = distance(before, trip);
+  if (moved > 0.01) trip.angle = Math.atan2(trip.y - before.y, trip.x - before.x);
+  return moved;
+}
+
+function pushOut(trip, island, config) {
+  const edge = island.radius + config.boat.radius;
+  const gap = distance(trip, island);
+  if (gap >= edge) return;
+  const push = gap === 0 ? { x: 0, y: 1 } : { x: (trip.x - island.x) / gap, y: (trip.y - island.y) / gap };
+  trip.x = island.x + push.x * edge;
+  trip.y = island.y + push.y * edge;
+}
+
+export function dropAnchor(save) {
+  if (!save.trip || save.trip.isAnchored) return [];
+  save.trip.isAnchored = true;
+  return ["anchor"];
+}
+
+export function liftAnchor(save) {
+  if (!save.trip) return [];
+  save.trip.isAnchored = false;
+  return ["anchor"];
+}
+
+export function currentSpot(save, config) {
+  return save.trip ? spotAt(save.trip.spots, save.trip, config) : null;
+}
+
+// Back home. The day is over: sell, shop, then sleep.
+export function dock(save, config) {
+  if (!save.trip || !isInHarbour(save.trip, config)) return [];
+  save.trip = null;
+  save.screen = "home";
+  save.isEvening = true;
+  return ["docked"];
+}

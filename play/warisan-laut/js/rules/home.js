@@ -1,0 +1,128 @@
+// Everything you do at home: sell, shop and sleep. Also the family story.
+import { rollWeather } from "./calendar.js";
+
+// ---------- Family ----------
+
+export function cleanName(text, config) {
+  const oneLine = String(text ?? "").replace(/[\p{C}\s]+/gu, " ").trim();
+  return [...oneLine].slice(0, config.longestName).join("").trim(); // [...] keeps emoji in one piece
+}
+
+export function nameFisher(save, text, config) {
+  const name = cleanName(text, config);
+  if (!name || save.screen !== "name") return false;
+  save.fisher = { name, generation: save.graves.length + 1, days: 1, caught: 0, best: null };
+  save.screen = "home";
+  save.isEvening = false;
+  return true;
+}
+
+// Out of gas in the middle of the sea. Only the unsold fish are lost.
+export function loseFisher(save) {
+  const { name, generation, days, caught, best } = save.fisher;
+  save.graves.push({ name, generation, days, caught, best, day: save.day, fishLost: save.hold.length });
+  save.hold = [];
+  save.trip = null;
+  save.screen = "lost";
+  return ["lost"];
+}
+
+// The child starts the next morning, with supplies like any other day.
+export function startNextGeneration(save, config, random) {
+  if (save.screen !== "lost") return [];
+  save.screen = "name";
+  return startMorning(save, config, random);
+}
+
+// ---------- Sleep ----------
+
+export function sleep(save, config, random) {
+  if (save.screen !== "home" || !save.isEvening) return [];
+  save.fisher.days += 1;
+  return startMorning(save, config, random);
+}
+
+function startMorning(save, config, random) {
+  save.day += 1;
+  save.weather = rollWeather(save.day, config, random);
+  save.isEvening = false;
+  // Fill up to the free amount. If you already have more, you keep it.
+  save.gas = Math.max(save.gas, config.gas.freeEachMorning);
+  for (const [id, bait] of Object.entries(config.baits)) {
+    save.bait[id] = Math.max(save.bait[id], bait.freeEachMorning);
+  }
+  return ["day-start"];
+}
+
+// ---------- Selling ----------
+
+export function holdValue(save) {
+  return save.hold.reduce((sum, one) => sum + one.price, 0);
+}
+
+export function sellAll(save) {
+  if (save.hold.length === 0) return 0;
+  const money = holdValue(save);
+  earn(save, money);
+  save.stats.sold += save.hold.length;
+  save.hold = [];
+  return money;
+}
+
+export function earn(save, money) {
+  save.money += money;
+  save.stats.earned += money;
+}
+
+// ---------- Shopping ----------
+// Each buy function returns true if it worked, so the screen can say "not enough money".
+
+function pay(save, price) {
+  if (save.money < price) return false;
+  save.money -= price;
+  save.stats.spent += price;
+  return true;
+}
+
+export function upgradeValue(save, id, config) {
+  return config.upgrades[id].values[save.upgrades[id]];
+}
+
+// The price of the next level, or null when it is already the best.
+export function upgradePrice(save, id, config) {
+  return config.upgrades[id].prices[save.upgrades[id]] ?? null;
+}
+
+export function buyUpgrade(save, id, config) {
+  const price = upgradePrice(save, id, config);
+  if (price === null || !pay(save, price)) return false;
+  save.upgrades[id] += 1;
+  return true;
+}
+
+export function baitPackPrice(id, config) {
+  return config.baits[id].price * config.baits[id].pack;
+}
+
+export function buyBait(save, id, config) {
+  if (save.bait[id] + config.baits[id].pack > config.mostBait) return false;
+  if (!pay(save, baitPackPrice(id, config))) return false;
+  save.bait[id] += config.baits[id].pack;
+  return true;
+}
+
+// Fills the tank, or buys as much as your money allows.
+export function gasOffer(save, config) {
+  const { unitsPerLiter, pricePerLiter } = config.gas;
+  const space = upgradeValue(save, "tank", config) - save.gas;
+  const litersNeeded = Math.ceil(space / unitsPerLiter - 0.001);
+  const liters = Math.max(0, Math.min(litersNeeded, Math.floor(save.money / pricePerLiter)));
+  return { litersNeeded: Math.max(0, litersNeeded), liters, price: liters * pricePerLiter };
+}
+
+export function buyGas(save, config) {
+  const { liters, price } = gasOffer(save, config);
+  if (liters === 0 || !pay(save, price)) return false;
+  save.gas = Math.min(upgradeValue(save, "tank", config), save.gas + liters * config.gas.unitsPerLiter);
+  return true;
+}

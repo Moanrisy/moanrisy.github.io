@@ -1,0 +1,106 @@
+// Every important number lives here. Change one, save, and reload to feel the difference.
+// Distances are in game pixels: the screen is 180 of them wide. Prices are in rupiah.
+export const CONFIG = {
+  screenWidth: 180, // the height depends on the phone, see stage.js
+
+  // The sea. y gets SMALLER as you sail away from home, because the top of a screen is y = 0.
+  world: { width: 620, height: 1700 },
+  harbour: { x: 310, y: 1590, radius: 45 }, // inside this circle you can dock, and never run dry
+  shoreY: 1606, // the boat cannot go lower than this
+
+  // "from" and "to" are distances from home, measured straight up the map.
+  areas: [
+    { id: "pantai", name: "Pantai", from: 0, to: 330, spots: 6 },
+    { id: "karang", name: "Karang", from: 330, to: 680, spots: 6 },
+    { id: "lepas", name: "Laut Lepas", from: 680, to: 1080, spots: 6 },
+    { id: "dalam", name: "Laut Dalam", from: 1080, to: 1560, spots: 6 },
+  ],
+
+  // Islands never move, so you slowly learn the map. The radius is the part you cannot sail through.
+  islands: [
+    { x: 150, y: 1430, kind: "small", radius: 17 },
+    { x: 480, y: 1390, kind: "medium", radius: 26 },
+    { x: 70, y: 1250, kind: "rock", radius: 8 },
+    { x: 330, y: 1180, kind: "rock", radius: 8 },
+    { x: 215, y: 1090, kind: "medium", radius: 26 },
+    { x: 540, y: 1080, kind: "small", radius: 17 },
+    { x: 420, y: 960, kind: "rock", radius: 8 },
+    { x: 105, y: 900, kind: "large", radius: 37 },
+    { x: 470, y: 760, kind: "medium", radius: 26 },
+    { x: 260, y: 690, kind: "rock", radius: 8 },
+    { x: 560, y: 560, kind: "rock", radius: 8 },
+    { x: 180, y: 480, kind: "small", radius: 17 },
+    { x: 400, y: 330, kind: "large", radius: 37 },
+    { x: 120, y: 190, kind: "rock", radius: 8 },
+  ],
+
+  boat: { radius: 7, stopDistance: 3 },
+
+  // One unit of gas moves the boat one pixel. 100 units are shown as 1 liter.
+  gas: {
+    freeEachMorning: 600, // enough to visit the beach and come back
+    pricePerLiter: 2000,
+    unitsPerLiter: 100,
+    detour: 1.06, // a little extra, because nobody sails a perfectly straight line
+    warnExtra: 1.25, // warn while there is still 25% more than you need
+    warnMargin: 40,
+  },
+
+  // The four numbers are: what you start with, then upgrade 1, 2 and 3.
+  upgrades: {
+    rod: { values: [0.32, 0.36, 0.4, 0.44], prices: [40000, 250000, 900000] }, // height of the green bar
+    engine: { values: [48, 62, 78, 96], prices: [45000, 220000, 800000] }, // pixels per second
+    tank: { values: [1000, 1700, 2600, 3700], prices: [50000, 240000, 850000] }, // gas it can hold
+    box: { values: [8, 12, 18, 26], prices: [35000, 180000, 600000] }, // how many fish fit
+  },
+
+  // wait: smaller = faster bites. rare: how much more often uncommon fish come.
+  // quality: extra chance of a better star.
+  baits: {
+    basic: { price: 1000, pack: 5, freeEachMorning: 12, wait: 1, rare: 1, quality: 0 },
+    shrimp: { price: 4000, pack: 5, freeEachMorning: 0, wait: 0.6, rare: 1.6, quality: 0.08 },
+    special: { price: 15000, pack: 5, freeEachMorning: 0, wait: 0.45, rare: 3, quality: 0.25 },
+  },
+  mostBait: 99,
+
+  spots: { radius: 26, minStock: 4, maxStock: 7, minGap: 62, islandGap: 24, signBoost: 4 },
+
+  fishing: {
+    wait: [1.6, 4.2], // shortest and longest wait for a bite, in seconds
+    emptySeaWait: 2.2, // without a fishing spot you wait this many times longer
+    emptySeaRare: 0.25, // and uncommon fish are this much rarer
+    biteSeconds: 1.8, // how long you have to react
+    treasureChance: 0.15,
+    resultDelay: 0.5, // fast tapping must not close the catch card before you see it
+  },
+
+  minigame: {
+    lift: 1.75, // how hard holding pushes the bar up
+    gravity: 1.55, // how hard it falls when you let go
+    maxBarSpeed: 1.15,
+    bounce: 0.35, // part of the speed that is left after hitting the bottom
+    startProgress: 0.35,
+    fillPerSecond: 0.21,
+    // These pairs are [for the calmest fish, for the wildest fish].
+    drainPerSecond: [0.12, 0.33],
+    fishSpeed: [0.15, 1.25], // tracks per second
+    fishReach: [0.38, 1], // how far it can swim in one move
+    graceSeconds: 1.2, // the meter cannot drop at first, so you have time to find the fish
+    perfectSlack: 0.4, // a catch is still "perfect" if you lost the fish for less than this many seconds
+    treasureSeconds: 1.3, // how long the bar must cover the chest
+    step: 1 / 120, // small equal steps make the game the same on slow and fast phones
+  },
+
+  // Chances for 1, 2 and 3 stars, before the bait helps. A perfect catch always adds a star.
+  quality: { chances: [0.25, 0.09, 0.02], priceTimes: [1, 1.25, 1.5, 2] },
+
+  // The clock only moves while you sail or wait for a bite. After "malam" it stays night.
+  secondsPerTime: 100,
+  daysPerSeason: 7,
+  rainChance: { kemarau: 0.15, hujan: 0.6 },
+
+  startMoney: 10000,
+  longestName: 12,
+  longestFrame: 0.1, // after switching apps, pretend only this much time has passed
+  autosaveSeconds: 2,
+};
