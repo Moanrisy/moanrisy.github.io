@@ -43,7 +43,7 @@ async function play(name, story) {
       await player.lift();
     },
     async waitFor(code, value) {
-      for (let i = 0; i < 400; i++) {
+      for (let i = 0; i < 800; i++) {
         if (await player.look(code, value)) return;
         await page.waitForTimeout(25);
       }
@@ -52,8 +52,8 @@ async function play(name, story) {
     async picture(title) {
       if (pictureFolder) await page.screenshot({ path: join(pictureFolder, `${name}-${++step}-${title}.png`) });
     },
-    async begin(fisherName) {
-      await page.goto(GAME_URL);
+    async begin(fisherName, hash = "") {
+      await page.goto(GAME_URL + hash);
       await page.fill("input", fisherName);
       await player.press("button[type=submit]");
       await page.waitForSelector(".start");
@@ -121,7 +121,7 @@ async function reelIn({ look, touch, lift }) {
 
 await Promise.all([
   play("a-whole-day", async (player) => {
-    const { page, look, tap, waitFor, picture } = player;
+    const { page, look, tap, touch, lift, waitFor, picture } = player;
     await player.begin("Pak Budi");
     await picture("home");
     await player.press(".start");
@@ -132,7 +132,17 @@ await Promise.all([
     await player.press("text=Siap!");
 
     for (let attempt = 0; attempt < 5 && (await look((game) => game.save.hold.length)) === 0; attempt++) {
-      await tap(".action");
+      const [x, y] = await middleOf(page, ".action");
+      await touch(x, y); // hold for a long throw
+      await waitFor((game) => game.session.power > 0.6);
+      await picture("throw");
+      await lift();
+      await waitFor((game) => game.session.hook?.depth > 0.1);
+      const [downX, downY] = await middleOf(page, ".reel.down");
+      await touch(downX, downY);
+      await waitFor((game) => game.session.hook.depth > 0.4 || game.session.phase === "bite");
+      await lift();
+      await picture("hook");
       await waitFor((game) => game.session.phase === "bite");
       await picture("bite");
       await tap(".action");
@@ -186,6 +196,52 @@ await Promise.all([
     assert.deepEqual([graves.length, fisher.name, fisher.generation, upgrades.rod], [1, "Sari", 2, 2]);
     await player.press("text=Makam");
     await picture("cemetery");
+  }),
+
+  play("escape-the-storm", async (player) => {
+    const { page, look, touch, lift, waitFor, picture } = player;
+    await player.begin("Dewi", "#badai");
+    await player.press(".start");
+    await player.press("text=Siap!");
+    await touch(195, 200);
+    await page.waitForSelector("text=Badai mengejar!", { timeout: 20000 });
+    await lift();
+    await picture("lesson");
+    await player.press("text=Siap!");
+    await page.tap(".go-home"); // in a storm, the player must steer
+    assert.equal(await look((game) => game.view.isGoingHome), false);
+    const gas = await look((game) => game.save.gas);
+    await page.waitForTimeout(3500);
+    await picture("chase");
+    await touch(195, 620);
+    await waitFor((game) => game.save.screen === "home");
+    await lift();
+    assert.deepEqual(await look((game) => [game.save.bait.special, game.save.stats.storms, Boolean(game.save.achievements["storm-1"])]), [2, 1, true]);
+    assert.ok((await look((game) => game.save.gas)) >= gas - 0.01);
+    await picture("safe");
+  }),
+
+  play("caught-by-the-storm", async (player) => {
+    const { page, look, tap, waitFor, picture } = player;
+    await player.begin("Hadi");
+    await player.press(".start");
+    await player.press("text=Siap!");
+    await look((game) => {
+      Object.assign(game.save.trip, { x: 310, y: 900, seconds: 50, storm: { startsAt: 0, y: null, isNear: false } });
+      game.save.hasSeenHelp.fish = game.save.hasSeenHelp.storm = true;
+    });
+    await tap(".action");
+    await waitFor((game) => game.save.trip.storm.y !== null);
+    await tap(".action"); // fishing on is a bad idea
+    await waitFor((game) => game.save.trip.storm.isNear);
+    await picture("fishing");
+    assert.ok(await page.locator(".lift").isEnabled());
+    await page.reload(); // cannot be dodged, but it starts with a pause
+    await player.press("text=Siap!");
+    await waitFor((game) => game.save.screen === "lost");
+    await page.waitForTimeout(400);
+    await picture("lost");
+    assert.equal(await look((game) => game.save.graves[0].cause), "storm");
   }),
 
   play("keyboard-only", async (player) => {
