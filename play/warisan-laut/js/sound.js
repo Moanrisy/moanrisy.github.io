@@ -97,6 +97,11 @@ const EFFECTS = {
   ] },
   "day-start": { layers: [{ notes: "G4 C5 D5 E5 . G5", gap: 0.13, instrument: "kalimba", loudness: 0.65 }] },
   "sleep": { layers: [{ notes: "G5 E5 D5 C5 . G4", gap: 0.22, instrument: "kalimba", loudness: 0.55 }] },
+  "thunder": { quietMusic: 2, layers: [
+    { noise: [900, 90], seconds: 1.8, loudness: 2.6 },
+    { slide: [110, 38], seconds: 1.3, loudness: 1.1 },
+    { noise: [300, 80], at: 0.5, seconds: 1.6, loudness: 1.8 },
+  ] },
   "lost": { quietMusic: 3, layers: [
     { notes: "E5 . D5 C5 . A4 . . G4 . C5", gap: 0.2, instrument: "flute", loudness: 0.7 },
     { notes: "A3+E4 . . . . F3+C4 . . . . C4+E4", gap: 0.2, instrument: "pluck", loudness: 0.4 },

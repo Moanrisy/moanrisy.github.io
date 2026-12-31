@@ -21,6 +21,7 @@ export const ACHIEVEMENTS = [
   { id: "treasure-5", name: "Pemburu Harta", text: "Buka 5 peti harta", prize: 100000, progress: (s) => [s.stats.treasures, 5] },
   { id: "night-10", name: "Burung Malam", text: "Tangkap 10 ikan malam hari", prize: 60000, progress: (s) => [s.stats.atNight, 10] },
   { id: "rain-10", name: "Tahan Hujan", text: "Tangkap 10 ikan saat hujan", prize: 60000, progress: (s) => [s.stats.inRain, 10] },
+  { id: "storm-1", name: "Lolos dari Badai", text: "Pulang dengan selamat dari badai", prize: 75000, progress: (s) => [s.stats.storms, 1] },
   { id: "earned-1m", name: "Juragan Ikan", text: "Dapatkan Rp1.000.000", prize: 100000, progress: (s) => [s.stats.earned, 1000000] },
   { id: "upgrades-12", name: "Kapal Impian", text: "Beli semua peningkatan", prize: 250000, progress: (s) => [upgradeSum(s), 12] },
   { id: "day-30", name: "Sebulan Melaut", text: "Sampai hari ke-30", prize: 150000, progress: (s) => [s.day, 30] },

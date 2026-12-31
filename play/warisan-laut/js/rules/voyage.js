@@ -1,6 +1,7 @@
 // Sailing: moving the boat, using gas, anchoring and docking.
 import { distance, makeSpots, spotAt } from "./sea.js";
 import { upgradeValue } from "./home.js";
+import { isStormy, rollStorm } from "./storm.js";
 
 export function startTrip(save, config, random) {
   const { harbour } = config;
@@ -11,6 +12,7 @@ export function startTrip(save, config, random) {
     seconds: 0,
     isAnchored: false,
     spots: makeSpots(config, random),
+    storm: rollStorm(save, config, random), // null on most days
     warnings: 0, // 0 = none yet, 1 = "turn back soon", 2 = stopped at the last safe moment
   };
   save.screen = "sea";
@@ -60,7 +62,10 @@ export function sail(save, target, seconds, config) {
   if (!trip || trip.isAnchored) return events;
 
   const goal = reachableTarget(target, config);
-  let left = Math.min(upgradeValue(save, "engine", config) * seconds, save.gas);
+  // The wind of a storm pushes the boat: no gas used, and no stop at the last safe moment.
+  const isPushed = isStormy(save);
+  const way = upgradeValue(save, "engine", config) * seconds;
+  let left = isPushed ? way : Math.min(way, save.gas);
   // Short steps, so a slow phone cannot make the boat jump through a rock.
   while (left > 0) {
     if (distance(trip, goal) <= config.boat.stopDistance) {
@@ -70,6 +75,7 @@ export function sail(save, target, seconds, config) {
     const step = Math.min(left, 2);
     const moved = moveStep(trip, goal, step, config);
     left -= step;
+    if (isPushed) continue;
     save.gas = Math.max(0, save.gas - moved); // pushing against the shore uses no gas
     if (isLastChance(save, target, config)) {
       trip.warnings = 2;
@@ -78,6 +84,7 @@ export function sail(save, target, seconds, config) {
     }
   }
   trip.seconds += seconds;
+  if (isPushed) return events;
 
   if (save.gas < 0.01) {
     save.gas = 0;

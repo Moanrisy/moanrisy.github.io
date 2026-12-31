@@ -1,12 +1,14 @@
-// Turns fingers, the mouse and the keyboard into two simple things:
+// Turns fingers, the mouse and the keyboard into a few simple things:
 //   input.isHolding   is somebody holding right now?
 //   input.place       where on the screen, in game pixels (null when only a key is held)
 //   input.arrow       which way the arrow keys (or WASD) point, or null
+//   input.reel        1 while TURUN is held (or arrow down), -1 for NAIK (or arrow up), else 0
 import { toGamePlace } from "./stage.js";
 
-export const input = { isHolding: false, place: null, arrow: null };
+export const input = { isHolding: false, place: null, arrow: null, reel: 0 };
 
 const fingers = new Set(); // two thumbs may overlap, so we count fingers instead of using true/false
+const reelFingers = new Map(); // finger -> 1 or -1
 let isKeyHeld = false;
 
 const ARROWS = {
@@ -24,10 +26,12 @@ function update() {
     y += ARROWS[code][1];
   }
   input.arrow = x || y ? { x, y } : null; // left and right together mean: do not move
+  input.reel = [...reelFingers.values()].at(-1) ?? y;
 }
 
 export function letGo() {
   fingers.clear();
+  reelFingers.clear();
   heldArrows.clear();
   isKeyHeld = false;
   update();
@@ -46,12 +50,22 @@ export function listenForPresses(area, onPress) {
   area.addEventListener("click", (event) => { if (event.detail === 0) onPress(); });
 }
 
+// For TURUN and NAIK, which work for as long as they are held.
+export function holdToReel(button, direction) {
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    reelFingers.set(event.pointerId, direction);
+    update();
+  });
+}
+
 window.addEventListener("pointermove", (event) => {
   if (fingers.has(event.pointerId)) input.place = toGamePlace(event);
 });
 for (const name of ["pointerup", "pointercancel"]) {
   window.addEventListener(name, (event) => {
     fingers.delete(event.pointerId);
+    reelFingers.delete(event.pointerId);
     update();
   });
 }

@@ -78,7 +78,7 @@ export function loadArt(k) {
 }
 
 // Draws a sprite. `x, y` is the middle of its bottom edge, because most things stand on something.
-export function drawArt(k, name, x, y, { frame = 0, flipX = false, anchor = "bot", scale = 1, opacity = 1, angle = 0 } = {}) {
+export function drawArt(k, name, x, y, { frame = 0, flipX = false, anchor = "bot", scale = 1, opacity = 1, angle = 0, tint = null } = {}) {
   const size = sizes[name];
   k.drawSprite({
     sprite: name,
@@ -89,6 +89,7 @@ export function drawArt(k, name, x, y, { frame = 0, flipX = false, anchor = "bot
     scale,
     opacity,
     angle,
+    ...(tint && { color: k.Color.fromHex(tint) }), // makes a light picture darker
   });
 }
 

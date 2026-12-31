@@ -22,12 +22,12 @@ export function newSave(config) {
     hold: [], // fish that are not sold yet
     collection: {},
     achievements: {},
-    stats: { caught: 0, escaped: 0, perfect: 0, treasures: 0, atNight: 0, inRain: 0, earned: 0, spent: 0, sold: 0, trips: 0 },
+    stats: { caught: 0, escaped: 0, perfect: 0, treasures: 0, atNight: 0, inRain: 0, earned: 0, spent: 0, sold: 0, trips: 0, storms: 0 },
     fisher: null,
     graves: [],
     trip: null,
     isMuted: false,
-    hasSeenHelp: { sail: false, fish: false, reel: false },
+    hasSeenHelp: { sail: false, fish: false, reel: false, storm: false },
   };
 }
 
@@ -123,6 +123,7 @@ function repairPerson(one, config) {
   };
   if (one.day !== undefined) person.day = whole(one.day, 1, 1e6, 1);
   if (one.fishLost !== undefined) person.fishLost = whole(one.fishLost, 0, 1e3, 0);
+  if (one.cause !== undefined) person.cause = one.cause === "storm" ? "storm" : "gas";
   return person;
 }
 
@@ -135,9 +136,19 @@ function repairTrip(old, config) {
     angle: number(old.angle, -7, 7, -Math.PI / 2),
     seconds: number(old.seconds, 0, 1e9, 0),
     isAnchored: old.isAnchored === true,
+    storm: repairStorm(old.storm, config),
     warnings: whole(old.warnings, 0, 2, 0),
     spots: list(old.spots).filter((spot) =>
       Number.isFinite(spot?.x) && Number.isFinite(spot?.y) && Number.isFinite(spot?.stock) && SIGNS.includes(spot?.sign)),
+  };
+}
+
+function repairStorm(old, config) {
+  if (!isObject(old)) return null;
+  return {
+    startsAt: number(old.startsAt, 0, 1e9, config.storm.startsBetween[1]),
+    y: Number.isFinite(old.y) ? number(old.y, -1e4, config.shoreY, 0) : null,
+    isNear: old.isNear === true,
   };
 }
 

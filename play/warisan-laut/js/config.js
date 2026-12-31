@@ -48,31 +48,45 @@ export const CONFIG = {
 
   // The four numbers are: what you start with, then upgrade 1, 2 and 3.
   upgrades: {
-    rod: { values: [0.32, 0.36, 0.4, 0.44], prices: [75000, 800000, 8000000] }, // height of the green bar
+    rod: { values: [0.29, 0.34, 0.39, 0.44], prices: [75000, 800000, 8000000] }, // height of the green bar
     engine: { values: [48, 62, 78, 96], prices: [90000, 700000, 6500000] }, // pixels per second
     tank: { values: [1000, 1700, 2600, 3700], prices: [110000, 1100000, 3000000] }, // gas it can hold
     box: { values: [8, 12, 18, 26], prices: [60000, 550000, 4000000] }, // how many fish fit
   },
 
-  // wait: smaller = faster bites. rare: how much more often uncommon fish come.
+  // appeal: how fast fish swim to it. rare: how much more often uncommon fish come.
   // quality: extra chance of a better star.
   baits: {
-    basic: { price: 1000, pack: 5, freeEachMorning: 12, wait: 1, rare: 1, quality: 0 },
-    shrimp: { price: 4000, pack: 5, freeEachMorning: 0, wait: 0.6, rare: 1.6, quality: 0.08 },
-    special: { price: 15000, pack: 5, freeEachMorning: 0, wait: 0.45, rare: 3, quality: 0.25 },
+    basic: { price: 1000, pack: 5, freeEachMorning: 12, appeal: 1, rare: 1, quality: 0 },
+    shrimp: { price: 4000, pack: 5, freeEachMorning: 0, appeal: 1.6, rare: 1.6, quality: 0.08 },
+    special: { price: 15000, pack: 5, freeEachMorning: 0, appeal: 2.2, rare: 3, quality: 0.25 },
   },
   mostBait: 99,
 
   spots: { radius: 26, minStock: 4, maxStock: 7, minGap: 62, islandGap: 24, signBoost: 4 },
 
   fishing: {
-    wait: [1.6, 4.2], // shortest and longest wait for a bite, in seconds
-    emptySeaWait: 2.2, // without a fishing spot you wait this many times longer
-    emptySeaRare: 0.25, // and uncommon fish are this much rarer
+    chargeSeconds: 1.2, // hold this long for the farthest throw
+    castSeconds: 0.7, // how long the hook flies
+    firstDepth: 0.2, // the hook sinks to here by itself
+    reelSpeed: 0.42, // how fast TURUN and NAIK move the hook (1 = the whole water)
+    emptySeaRare: 0.25, // without a fishing spot, uncommon fish are this much rarer
     biteSeconds: 1.8, // how long you have to react
     treasureChance: 0.15,
     restSeconds: 0.6, // after losing a fish, a late tap must not throw the next bait away
     resultDelay: 0.7, // fast tapping must not close the catch card before you see it
+  },
+
+  // The shadows under water. Distances are parts of the longest throw, see rules/swarm.js.
+  swarm: {
+    atSpot: 6, // how many shadows you see at a fishing spot
+    inEmptySea: 2,
+    sight: 0.17, // a fish this close to the hook comes to look
+    smellPerSecond: 0.12, // the sight grows by this part every second, so something always comes
+    biteSpeed: 0.2,
+    swimSpeed: 0.05,
+    roam: 0.14,
+    scatter: 0.22,
   },
 
   minigame: {
@@ -81,12 +95,12 @@ export const CONFIG = {
     maxBarSpeed: 1.15,
     bounce: 0.35, // part of the speed that is left after hitting the bottom
     startProgress: 0.35,
-    fillPerSecond: 0.21,
+    fillPerSecond: 0.18,
     // These pairs are [for the calmest fish, for the wildest fish].
-    drainPerSecond: [0.12, 0.33],
-    fishSpeed: [0.15, 1.25], // tracks per second
-    fishReach: [0.38, 1], // how far it can swim in one move
-    graceSeconds: 1.2, // the meter cannot drop at first, so you have time to find the fish
+    drainPerSecond: [0.17, 0.36],
+    fishSpeed: [0.3, 1.3], // tracks per second
+    fishReach: [0.5, 1], // how far it can swim in one move
+    graceSeconds: 0.9, // the meter cannot drop at first, so you have time to find the fish
     perfectSlack: 0.4, // a catch is still "perfect" if you lost the fish for less than this many seconds
     treasureSeconds: 1.3, // how long the bar must cover the chest
     step: 1 / 120, // small equal steps make the game the same on slow and fast phones
@@ -100,6 +114,19 @@ export const CONFIG = {
   secondsPerTime: 40,
   daysPerSeason: 7,
   rainChance: { kemarau: 0.15, hujan: 0.6 },
+
+  // Some trips meet a storm. It rolls down from the open sea, and you must steer home before it.
+  // While it blows, the wind pushes the boat, so sailing uses no gas: one danger at a time.
+  storm: {
+    calmDays: 3, // the first days of every fisher are safe
+    chance: { cerah: 0.06, hujan: 0.25 }, // per trip
+    startsBetween: [20, 70], // seconds on the clock of the trip
+    minDistance: 250, // it never starts this close to home
+    headStart: 10, // seconds before it reaches a boat that does not move
+    speed: 0.85, // compared with your own engine, so a good captain always wins
+    nearSeconds: 4, // the last warning
+    gift: 2, // golden bait for escaping
+  },
 
   startMoney: 10000,
   longestName: 12,

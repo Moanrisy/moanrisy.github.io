@@ -94,6 +94,7 @@ export function openCemetery(save, whenClosed) {
         el("strong", {}, one.name),
         el("small", {}, `Generasi ke-${one.generation}`),
         el("small", {}, `${one.days} hari melaut, ${one.caught} ikan`),
+        el("small", {}, one.cause === "storm" ? "Hilang dalam badai" : "Kehabisan bensin"),
         one.best && el("small", {}, `Terbaik: ${FISH_BY_ID[one.best.id].name}, ${one.best.size} cm`),
       ),
       one.best && fishPicture(one.best.id),

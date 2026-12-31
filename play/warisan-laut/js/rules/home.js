@@ -25,10 +25,10 @@ export function nameFisher(save, text, config) {
   return true;
 }
 
-// Out of gas in the middle of the sea. Only the unsold fish are lost.
-export function loseFisher(save) {
+// The cause is "gas" or "storm". Only the unsold fish are lost.
+export function loseFisher(save, cause) {
   const { name, generation, days, caught, best } = save.fisher;
-  save.graves.push({ name, generation, days, caught, best, day: save.day, fishLost: save.hold.length });
+  save.graves.push({ name, generation, days, caught, best, day: save.day, fishLost: save.hold.length, cause });
   save.hold = [];
   save.trip = null;
   save.screen = "lost";

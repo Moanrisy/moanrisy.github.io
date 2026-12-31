@@ -2,10 +2,10 @@
 import { drawArt, drawGlow, sizeOf } from "../art/load-art.js";
 import { FISH_BY_ID } from "../data/fish.js";
 import { areaAt } from "../rules/sea.js";
-import { currentSpot } from "../rules/voyage.js";
 import { drawMinigame } from "./minigame-view.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
+import { drawClouds, drawStormInSky } from "./storm.js";
 
 const DEPTHS = {
   pantai: ["#5cc9de", "#2b8ec4"],
@@ -15,6 +15,18 @@ const DEPTHS = {
 };
 
 const BOAT_X = 52;
+const NEAREST_X = 112; // where the shortest throw lands
+const LONGEST_THROW = 175; // and how much farther the longest one goes
+const BELOW_WATER = 78; // room at the bottom for the sea floor and the buttons
+
+const farToX = (far) => NEAREST_X + far * LONGEST_THROW;
+
+// 1 is the normal size. A smaller number shows more of the sea.
+export function fishingZoom(session, screen) {
+  const far = session.phase === "charging" ? session.power : session.hook?.far ?? 0;
+  if (session.phase === "reeling" || session.phase === "result") return 1; // the fish is pulled close
+  return Math.min(1, screen.width / (farToX(far) + 34));
+}
 
 export function drawFishing(k, save, session, config, screen, time, view) {
   const surface = Math.round(screen.height * 0.36);
@@ -24,20 +36,34 @@ export function drawFishing(k, save, session, config, screen, time, view) {
   drawSky(k, look, surface, screen, time);
   drawWater(k, area, surface, screen, time);
   drawSeabed(k, area, screen, time);
-  const spot = currentSpot(save, config);
-  drawShadows(k, spot ? 3 + Math.min(spot.stock, 4) : 1, area, surface, screen, time);
+
+  // From here to popTransform, everything becomes smaller when the camera zooms out.
+  // The line where the water begins stays at the same height, and deep always means deep on the screen.
+  const { zoom } = view;
+  const sea = {
+    width: screen.width / zoom,
+    yOf: (depth) => surface + (10 + depth * (screen.height - surface - BELOW_WATER)) / zoom,
+  };
+  k.pushTransform();
+  k.pushTranslate(0, surface * (1 - zoom));
+  k.pushScale(zoom, zoom);
+  drawShadows(k, session, sea, time);
 
   const bob = Math.sin(time * 1.7) * 1.5;
   drawArt(k, `boat-side-big-${save.upgrades.engine}`, BOAT_X, surface + 11 + bob);
-  drawAnchorRope(k, surface, screen, bob);
-  drawFisherAndLine(k, session, surface, bob, time, view);
-  drawWaveLine(k, surface, screen, time, area);
+  drawAnchorRope(k, surface, sea, bob);
+  drawFisherAndLine(k, session, surface, bob, time, sea, config);
+  drawWaveLine(k, surface, sea, time, area);
+  k.popTransform();
 
   box(k, 0, 0, screen.width, screen.height, look.shade, look.darkness);
-  if (look.isNight) drawGlow(k, BOAT_X + 10, surface - 14, 40);
+  if (look.isNight) drawGlow(k, (BOAT_X + 10) * zoom, surface - 14 * zoom, 40 * zoom);
   if (save.weather === "hujan") rain(k, { width: screen.width, height: surface }, time);
 
-  if (session.phase === "bite") drawAlert(k, surface, bob, session);
+  drawStormInSky(k, save, config, surface, screen, time);
+
+  if (session.phase === "bite") drawAlert(k, surface, zoom, session);
+  if (session.phase === "charging") drawPower(k, surface, session.power, zoom);
   if (session.phase === "reeling") drawMinigame(k, session.game, surface, screen, time);
 }
 
@@ -50,6 +76,7 @@ export function drawLostAtSea(k, save, config, screen, time) {
   drawArt(k, `boat-side-big-${save.upgrades.engine}`, 90, surface + 11 + Math.sin(time * 1.2) * 2, { angle: Math.sin(time * 0.9) * 3 });
   drawWaveLine(k, surface, screen, time, "dalam");
   box(k, 0, 0, screen.width, screen.height, look.shade, 0.35);
+  if (save.graves.at(-1)?.cause === "storm") drawClouds(k, 74, screen, time);
 }
 
 function drawSky(k, look, surface, screen, time) {
@@ -115,21 +142,19 @@ function drawSeabed(k, area, screen, time) {
   for (const x of [32, 104, 160]) drawArt(k, "seaweed", x, floor + 7, { frame: time * 1.3 + x });
 }
 
-// You only see shadows, so every catch is a surprise.
-function drawShadows(k, count, area, surface, screen, time) {
-  const kinds = { pantai: ["small", "medium", "small"], karang: ["small", "medium", "medium"], lepas: ["medium", "big", "medium"], dalam: ["squid", "big", "medium"] }[area];
-  for (let i = 0; i < count; i++) {
-    const name = `shadow-${kinds[i % kinds.length]}`;
-    const direction = i % 2 ? 1 : -1;
-    const way = screen.width + 100;
-    const x = (((noise(i, 7) * way + direction * time * (7 + noise(i, 8) * 9)) % way) + way) % way - 50;
-    const y = surface + 38 + noise(i, 9) * (screen.height - surface - 115) + Math.sin(time * 0.8 + i) * 4;
-    drawArt(k, name, x, y, { frame: time * 4 + i, flipX: direction > 0, anchor: "center", opacity: 0.5 });
-  }
+// You see how big a fish is, but not which one, so every catch is a surprise.
+function drawShadows(k, session, sea, time) {
+  session.swarm?.forEach((one, i) => {
+    if (one === session.biter && session.phase === "reeling") return; // this one is on the line
+    const y = sea.yOf(one.depth) + (one.isCurious ? 0 : Math.sin(time * 0.8 + i * 2) * 3);
+    const speed = one.isCurious ? 9 : 4;
+    const name = `shadow-${FISH_BY_ID[one.fishId].shadow}`;
+    drawArt(k, name, farToX(one.far), y, { frame: time * speed + i, flipX: one.direction > 0, anchor: "center", opacity: one.isCurious ? 0.75 : 0.5 });
+  });
 }
 
-function drawAnchorRope(k, surface, screen, bob) {
-  const bottom = Math.min(screen.height - 48, surface + 170);
+function drawAnchorRope(k, surface, sea, bob) {
+  const bottom = sea.yOf(1) + 12;
   k.drawLine({ p1: k.vec2(16, surface + 2 + bob), p2: k.vec2(13, bottom - 12), width: 1, color: k.Color.fromHex("#e3b06f") });
   drawArt(k, "anchor-water", 13, bottom);
 }
@@ -155,13 +180,13 @@ const POSES = {
 const CAST_BACK = { hands: [-10, -16], tip: [-22, -38] };
 const CAST_FORWARD = { hands: [9, -15], tip: [34, -22] };
 
-function drawFisherAndLine(k, session, surface, bob, time, view) {
+function drawFisherAndLine(k, session, surface, bob, time, sea, config) {
   const feet = { x: BOAT_X + 8, y: surface - 4 + bob };
-  const isCasting = session.phase === "waiting" && session.seconds < 0.45;
-  const castPart = Math.min(1, session.seconds / 0.45);
-  const isBack = isCasting && castPart < 0.35;
-  const pose = isCasting ? (isBack ? CAST_BACK : CAST_FORWARD) : POSES[session.phase];
-  if (isCasting) drawArt(k, "fisher-cast", feet.x, feet.y, { frame: isBack ? 0 : 1 });
+  const isCasting = session.phase === "waiting" && session.seconds < config.fishing.castSeconds;
+  const castPart = Math.min(1, session.seconds / config.fishing.castSeconds);
+  const isBack = session.phase === "charging"; // hold the rod back until the finger lifts
+  const pose = isBack ? CAST_BACK : isCasting ? CAST_FORWARD : POSES[session.phase];
+  if (isBack || isCasting) drawArt(k, "fisher-cast", feet.x, feet.y, { frame: isBack ? 0 : 1 });
   else drawArt(k, pose.sprite, feet.x, feet.y, { frame: time * pose.speed });
   if (!pose.tip) return;
 
@@ -172,14 +197,13 @@ function drawFisherAndLine(k, session, surface, bob, time, view) {
   const middle = k.vec2((hands.x + tip.x) / 2, (hands.y + tip.y) / 2 - (session.phase === "reeling" ? 5 : 1));
   k.drawLine({ p1: hands, p2: middle, width: 1.8, color: k.Color.fromHex("#5b3423") });
   k.drawLine({ p1: middle, p2: tip, width: 1.1, color: k.Color.fromHex("#8a5232") });
-  if (session.phase === "ready") return;
+  if (session.phase === "ready" || isBack) return;
 
-  const water = { x: 124, y: surface };
+  const water = { x: farToX(session.hook?.far ?? 0), y: surface };
   if (isCasting) {
-    if (isBack) return;
-    const fly = (castPart - 0.35) / 0.65;
+    const fly = castPart;
     const x = tip.x + (water.x - tip.x) * fly;
-    const y = tip.y + (water.y - tip.y) * fly - Math.sin(fly * Math.PI) * 26;
+    const y = tip.y + (water.y - tip.y) * fly - Math.sin(fly * Math.PI) * (26 + session.hook.far * 40);
     line(k, tip, k.vec2(x, y));
     drawArt(k, "bobber", x, y, { anchor: "center" });
     return;
@@ -199,10 +223,11 @@ function drawFisherAndLine(k, session, surface, bob, time, view) {
   const dip = isBite ? 5 + Math.sin(time * 22) * 2.5 : Math.sin(time * 2.2) * 1.2;
   const end = k.vec2(water.x, water.y + dip);
   line(k, tip, end);
-  k.drawLine({ p1: end, p2: k.vec2(water.x, surface + 46), width: 0.7, color: k.Color.fromHex("#fff8e7"), opacity: 0.4 });
-  drawArt(k, "hook", water.x + 1, surface + 52);
+  const hookY = sea.yOf(session.hook.depth);
+  k.drawLine({ p1: end, p2: k.vec2(water.x, hookY), width: 0.8, color: k.Color.fromHex("#fff8e7"), opacity: 0.6 });
+  drawArt(k, "hook", water.x + 1, hookY + 6);
   drawArt(k, "bobber", end.x, end.y, { anchor: "center" });
-  if (isBite || session.seconds < 0.9) drawArt(k, "splash", water.x, surface + 3, { frame: time * 8 });
+  if (isBite || session.seconds < config.fishing.castSeconds + 0.4) drawArt(k, "splash", water.x, surface + 3, { frame: time * 8 });
 }
 
 function line(k, from, to) {
@@ -212,7 +237,16 @@ function line(k, from, to) {
   k.drawLine({ p1: middle, p2: to, width: 0.7, color: colour, opacity: 0.9 });
 }
 
-function drawAlert(k, surface, bob, session) {
+function drawPower(k, surface, power, zoom) {
+  const x = 12;
+  const y = surface - 62 * zoom;
+  box(k, x - 1, y - 1, 82, 9, "#2a1f3d");
+  box(k, x, y, 80, 7, "#fff8e7", 0.25);
+  box(k, x, y, 80 * power, 7, mix(k, "#a8d84e", "#ff9d3c", power));
+  for (const part of [0.25, 0.5, 0.75]) box(k, x + 80 * part, y, 1, 7, "#2a1f3d", 0.5);
+}
+
+function drawAlert(k, surface, zoom, session) {
   const pop = Math.min(1, session.seconds / 0.12);
-  drawArt(k, "alert", BOAT_X + 8, surface - 32 + bob, { scale: 1 + (1 - pop) * 1.5 + Math.sin(session.seconds * 18) * 0.08 });
+  drawArt(k, "alert", (BOAT_X + 8) * zoom, surface - 32 * zoom, { scale: 1 + (1 - pop) * 1.5 + Math.sin(session.seconds * 18) * 0.08 });
 }

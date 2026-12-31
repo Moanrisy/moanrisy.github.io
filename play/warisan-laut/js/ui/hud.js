@@ -3,6 +3,7 @@ import { CONFIG } from "../config.js";
 import { seasonOf, timeOfDay } from "../rules/calendar.js";
 import { isBoxFull, usableBait } from "../rules/fishing.js";
 import { upgradeValue } from "../rules/home.js";
+import { isStormy, secondsToStorm } from "../rules/storm.js";
 import { currentSpot, gasStatus, gasToGetHome, isInHarbour } from "../rules/voyage.js";
 import { harbourLayout } from "../scenes/harbour.js";
 import { SCREEN } from "../stage.js";
@@ -103,6 +104,9 @@ export function showSeaHud(save, actions) {
   parts.home = el("button", { class: "round go-home", onclick: actions.goHome }, parts.arrow, parts.homeText);
   parts.lift = roundButton("lift", "icon-anchor", "Berlayar", actions.liftAnchor);
   parts.bait = el("button", { class: "round bait", "aria-label": "Ganti umpan", onclick: actions.nextBait }, parts.baitIcon, parts.baitCount);
+  parts.down = roundButton("reel down", "icon-compass-arrow", "Turun", null);
+  parts.up = roundButton("reel", "icon-compass-arrow", "Naik", null);
+  actions.connectReel(parts.down, parts.up);
   // pointerdown and not click: a bite needs a fast answer, and holding must start at once.
   parts.action = el("button", { class: "action" }, parts.main);
   actions.connectAction(parts.action);
@@ -114,7 +118,7 @@ export function showSeaHud(save, actions) {
       el("button", { class: "count", "aria-label": "Kotak ikan", onclick: actions.box }, icon("icon-box"), parts.box),
       soundButton(save, actions),
     ),
-    el("div", { class: "sea-buttons" }, parts.home, parts.lift, parts.bait, parts.action),
+    el("div", { class: "sea-buttons" }, parts.home, parts.lift, parts.bait, parts.down, parts.up, parts.action),
   );
 }
 
@@ -124,7 +128,9 @@ export function updateSeaHud(save, session, view) {
   const tank = upgradeValue(save, "tank", CONFIG);
   const needed = gasToGetHome(trip, CONFIG);
   setPicture(parts.time, `icon-${timeOfDay(trip.seconds, CONFIG)}`);
-  setText(parts.area, view.areaName);
+  const isStorm = isStormy(save);
+  setText(parts.area, isStorm ? `Badai ${Math.ceil(secondsToStorm(save, CONFIG))} dtk` : view.areaName);
+  setClass(parts.area, isStorm ? "storm" : "");
   setText(parts.box, `${save.hold.length}/${upgradeValue(save, "box", CONFIG)}`);
   parts.gasFill.style.width = `${Math.min(100, (save.gas / tank) * 100).toFixed(1)}%`;
   parts.gasMark.style.left = `${Math.min(100, (needed / tank) * 100).toFixed(1)}%`;
@@ -133,12 +139,17 @@ export function updateSeaHud(save, session, view) {
 
   const isHome = isInHarbour(trip, CONFIG);
   parts.home.hidden = trip.isAnchored;
-  parts.lift.hidden = parts.bait.hidden = !trip.isAnchored;
-  parts.lift.disabled = session.phase === "reeling" || session.phase === "bite";
+  const isLineOut = session.phase === "waiting" || session.phase === "bite";
+  // In a storm you must be able to leave at once, even with a fish on the line.
+  parts.lift.hidden = !trip.isAnchored || (isLineOut && !isStorm);
+  parts.lift.disabled = session.phase === "reeling" && !isStorm;
+  setClass(parts.lift, `round lift ${isStorm ? "red pulse" : ""}`);
+  parts.bait.hidden = !trip.isAnchored || isLineOut;
+  parts.down.hidden = parts.up.hidden = !isLineOut || isStorm;
   parts.bait.disabled = session.phase !== "ready";
-  setText(parts.homeText, isHome ? "Sandar" : view.isGoingHome ? "Berhenti" : "Pulang");
-  const mustGoHome = gasStatus(save, CONFIG) !== "ok" && !view.isGoingHome;
-  setClass(parts.home, `round go-home ${isHome ? "green" : ""} ${view.isGoingHome ? "on" : ""} ${mustGoHome ? "red pulse" : ""}`);
+  setText(parts.homeText, isStorm ? "Rumah" : isHome ? "Sandar" : view.isGoingHome ? "Berhenti" : "Pulang");
+  const mustGoHome = !isStorm && gasStatus(save, CONFIG) !== "ok" && !view.isGoingHome;
+  setClass(parts.home, `round go-home ${isHome ? "green" : ""} ${view.isGoingHome || isStorm ? "on" : ""} ${mustGoHome ? "red pulse" : ""}`);
   const toHome = Math.atan2(CONFIG.harbour.y - trip.y, CONFIG.harbour.x - trip.x);
   parts.arrow.style.transform = `rotate(${Math.round((toHome * 180) / Math.PI + 90)}deg)`;
 
@@ -154,8 +165,9 @@ export function updateSeaHud(save, session, view) {
 
 function mainButton(save, session, trip, isOnSpot, bait) {
   if (!trip.isAnchored) return ["JANGKAR", isOnSpot ? "green pulse" : ""];
-  if (session.phase === "waiting") return ["Tunggu...", "quiet"];
-  if (session.phase === "bite") return ["TARIK!", "red pulse"];
+  if (session.phase === "charging") return ["LEPAS!", "green"];
+  if (session.phase === "waiting") return ["SENTAK!", "quiet"];
+  if (session.phase === "bite") return ["SENTAK!", "red pulse"];
   if (session.phase === "reeling") return ["TAHAN", "green"];
   if (isBoxFull(save, CONFIG)) return ["Penuh", "quiet"];
   return bait ? ["LEMPAR", "green"] : ["Umpan habis", "quiet"];

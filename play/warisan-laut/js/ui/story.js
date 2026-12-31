@@ -33,7 +33,9 @@ export function openLostStory(save, onNext) {
   openPanel({ className: "lost", canClose: false },
     icon("grave", "portrait"),
     el("h2", {}, `Selamat jalan, ${lost.name}`),
-    el("p", {}, "Bensin habis di tengah laut, dan perahunya hanyut dibawa ombak."),
+    el("p", {}, lost.cause === "storm"
+      ? "Badai datang terlalu cepat, dan ombak besar menelan perahunya."
+      : "Bensin habis di tengah laut, dan perahunya hanyut dibawa ombak."),
     el("p", {}, `${lost.days} hari melaut. ${lost.caught} ikan tertangkap.`),
     lost.best && el("p", {}, `Ikan terbaik: ${FISH_BY_ID[lost.best.id].name}, ${lost.best.size} cm.`),
     lost.fishLost > 0 && el("p", { class: "error" }, `${lost.fishLost} ikan di kotak ikut hilang.`),
@@ -44,8 +46,9 @@ export function openLostStory(save, onNext) {
 
 const LESSONS = {
   sail: ["icon-anchor", "Berlayar", ["Tahan jarimu di laut. Perahu akan ke sana.", "Cari gelembung, burung, atau ikan melompat, lalu turunkan jangkar.", "Bensin habis di laut = tamat. Garis putih di bensin = batas untuk pulang."]],
-  fish: ["icon-hook", "Memancing", ["Tekan LEMPAR, lalu tunggu.", "Saat tanda seru muncul, cepat tekan TARIK!"]],
+  fish: ["icon-hook", "Memancing", ["Tahan LEMPAR, lalu lepas. Makin lama ditahan, makin jauh.", "TURUN dan NAIK menggerakkan kail. Dekatkan ke bayangan ikan!", "Saat tanda seru muncul, cepat tekan SENTAK!"]],
   reel: ["icon-fish", "Tarik ikannya!", ["Tahan: kotak hijau naik. Lepas: turun.", "Jaga ikan di dalam kotak hijau sampai meterannya penuh."]],
+  storm: ["icon-hujan", "Badai mengejar!", ["Kemudikan perahumu ke pelabuhan. Ikuti panah Rumah.", "Kalau sedang memancing, tekan Berlayar dulu.", "Angin mendorong perahumu, jadi bensin tidak berkurang."]],
 };
 
 export function openLesson(save, id, whenClosed) {

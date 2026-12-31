@@ -2,6 +2,7 @@
 import { drawArt, drawGlow } from "../art/load-art.js";
 import { box, mix, noise, rain } from "./paint.js";
 import { dayLook } from "./sky.js";
+import { drawStormOverSea } from "./storm.js";
 
 // Deeper water is darker, so you can see that you enter a new area.
 const WATER = { pantai: "#4fc0dc", karang: "#35a5cf", lepas: "#2b7fb8", dalam: "#235593" };
@@ -39,6 +40,7 @@ export function drawSail(k, save, config, screen, time, view) {
   }
   k.popTransform();
   if (save.weather === "hujan") rain(k, screen, time);
+  drawStormOverSea(k, save, camera, config, screen, time);
 }
 
 function isVisible(place, camera, screen, extra = 50) {

@@ -243,7 +243,7 @@ test("the child keeps everything except the unsold fish", () => {
   save.upgrades.rod = 2;
   save.collection.teri = { count: 1, size: 5, quality: 0, day: 1 };
   save.fisher.best = save.hold[0];
-  home.loseFisher(save);
+  home.loseFisher(save, "gas");
   assert.equal(save.screen, "lost");
   home.startNextGeneration(save, config, seeded());
   assert.ok(home.nameFisher(save, "Sari", config));

@@ -1,16 +1,30 @@
-// Fishing from the side: cast, wait, bite, minigame, result.
+// Fishing from the side: throw, move the hook to a fish, set the hook, minigame, result.
 //
-//   ready -> waiting -> bite -> reeling -> result (main.js shows the catch, then starts a new session)
-//                         \-> ready (too slow, the bait is gone)
+//   ready -> charging -> waiting -> bite -> reeling -> result (main.js shows the catch, then starts a new session)
+//     ^                    |          |        |
+//     |---- hook pulled up-|----------|--------|  too slow, or the fish escaped: the bait is gone
 import { FISH, FISH_BY_ID } from "../data/fish.js";
 import { seasonOf, timeOfDay } from "./calendar.js";
+import { moveSwarm, newShadow, newSwarm } from "./swarm.js";
 import { newMinigame, stepMinigame } from "./minigame.js";
 import { areaAt } from "./sea.js";
 import { earn, upgradeValue } from "./home.js";
 import { currentSpot } from "./voyage.js";
 
 export function newSession() {
-  return { phase: "ready", seconds: 0, waitSeconds: 0, fishId: null, bait: null, game: null, result: null, restSeconds: 0 };
+  return {
+    phase: "ready",
+    seconds: 0, // in this phase
+    restSeconds: 0,
+    power: 0, // 0 to 1, how far the throw will go
+    hook: null, // { far, depth, seconds }, see swarm.js
+    swarm: null, // made in the first frame, because it needs the place and the bait
+    biter: null, // the shadow that took the hook
+    fishId: null,
+    bait: null,
+    game: null,
+    result: null,
+  };
 }
 
 function goTo(session, phase) {
@@ -66,24 +80,26 @@ export function isBoxFull(save, config) {
   return save.hold.length >= upgradeValue(save, "box", config);
 }
 
-// The one button. What it does depends on the phase.
+// A press on the big button. What it does depends on the phase.
 export function press(save, session, config, random) {
-  if (session.phase === "ready") return cast(save, session, config, random);
+  if (session.phase === "ready") return startThrow(save, session, config);
   if (session.phase === "bite") return hook(save, session, config, random);
   return []; // tapping too early while waiting does nothing, on purpose
 }
 
-function cast(save, session, config, random) {
+function startThrow(save, session, config) {
   if (session.seconds < session.restSeconds) return [];
   if (isBoxFull(save, config)) return ["box-full"];
-  const bait = usableBait(save);
-  if (!bait) return ["no-bait"];
-  save.bait[bait] -= 1;
-  session.bait = bait;
+  if (!usableBait(save)) return ["no-bait"];
+  session.power = 0;
+  goTo(session, "charging");
+  return [];
+}
 
-  const [shortest, longest] = config.fishing.wait;
-  const seaTimes = currentSpot(save, config) ? 1 : config.fishing.emptySeaWait;
-  session.waitSeconds = 0.8 + (shortest + random() * (longest - shortest)) * config.baits[bait].wait * seaTimes;
+function throwLine(save, session) {
+  session.bait = usableBait(save);
+  save.bait[session.bait] -= 1;
+  session.hook = { far: session.power, depth: 0, seconds: 0 };
   goTo(session, "waiting");
   return ["cast"];
 }
@@ -98,16 +114,19 @@ function hook(save, session, config, random) {
 
 // ---------- Every frame ----------
 
-export function tickFishing(save, session, isHolding, seconds, config, random) {
+// `hands` is what the player does: { isHolding, reel }. reel is 1 for TURUN, -1 for NAIK, or 0.
+export function tickFishing(save, session, { isHolding, reel }, seconds, config, random) {
+  session.swarm ??= makeSwarm(save, config, random);
   session.seconds += seconds;
   if (session.phase === "waiting" || session.phase === "reeling") save.trip.seconds += seconds;
-  if (session.phase === "waiting") {
-    if (session.seconds < session.waitSeconds) return [];
-    session.fishId = pickFish(save, session.bait, config, random).id;
-    goTo(session, "bite");
-    return ["bite"];
+  if (session.phase === "waiting") return waitForBite(save, session, reel, seconds, config);
+  if (["ready", "charging", "reeling"].includes(session.phase)) moveSwarm(session.swarm, null, 0, seconds, config);
+  if (session.phase === "charging") {
+    session.power = Math.min(1, session.seconds / config.fishing.chargeSeconds);
+    return isHolding ? [] : throwLine(save, session);
   }
   if (session.phase === "bite" && session.seconds > config.fishing.biteSeconds) {
+    loseShadow(save, session, config, random);
     goTo(session, "ready");
     session.restSeconds = config.fishing.restSeconds;
     return ["missed"];
@@ -117,6 +136,7 @@ export function tickFishing(save, session, isHolding, seconds, config, random) {
   const events = stepMinigame(session.game, isHolding, seconds, config, random);
   if (session.game.result === "escaped") {
     save.stats.escaped += 1;
+    loseShadow(save, session, config, random);
     goTo(session, "ready");
     session.restSeconds = config.fishing.restSeconds;
     events.push("escaped");
@@ -127,6 +147,47 @@ export function tickFishing(save, session, isHolding, seconds, config, random) {
     events.push("caught");
   }
   return events;
+}
+
+function waitForBite(save, session, reel, seconds, config) {
+  const rules = config.fishing;
+  const { hook } = session;
+  const isFlying = session.seconds < rules.castSeconds;
+  if (!isFlying) {
+    hook.seconds += seconds;
+    const isSinking = hook.seconds < 0.6 && reel === 0;
+    if (isSinking) hook.depth = Math.max(hook.depth, (hook.seconds / 0.6) * rules.firstDepth);
+    hook.depth = Math.min(1, hook.depth + reel * rules.reelSpeed * seconds);
+    if (hook.depth <= 0 && reel < 0) {
+      // Out of the water without a bite: the bait is still fine.
+      save.bait[session.bait] += 1;
+      session.hook = null;
+      goTo(session, "ready");
+      return ["reeled-in"];
+    }
+  }
+  const shadow = moveSwarm(session.swarm, isFlying ? null : hook, config.baits[session.bait].appeal, seconds, config);
+  if (!shadow) return [];
+  session.biter = shadow;
+  session.fishId = shadow.fishId;
+  goTo(session, "bite");
+  return ["bite"];
+}
+
+// ---------- The shadows ----------
+
+function makeSwarm(save, config, random) {
+  const count = currentSpot(save, config) ? config.swarm.atSpot : config.swarm.inEmptySea;
+  const bait = usableBait(save) ?? "basic"; // better bait attracts better fish
+  return newSwarm(count, () => pickFish(save, bait, config, random), config, random);
+}
+
+// The fish on the hook swims away, and another one takes its place.
+function loseShadow(save, session, config, random) {
+  const index = session.swarm.indexOf(session.biter);
+  session.swarm[Math.max(0, index)] = newShadow(pickFish(save, session.bait, config, random), config, random);
+  session.hook = null;
+  session.biter = null;
 }
 
 // ---------- The catch ----------

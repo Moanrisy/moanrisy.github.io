@@ -109,6 +109,9 @@ button:disabled { opacity: .5; cursor: default; }
 }
 .sea-buttons .round { width: calc(var(--u) * 42); min-height: calc(var(--u) * 38); }
 .sea-buttons .bait { width: calc(var(--u) * 32); }
+.sea-buttons .reel { width: calc(var(--u) * 36); }
+.reel.down .pixel { transform: rotate(180deg); }
+.topbar.sea strong.storm { color: var(--red); }
 .go-home.on { --face: var(--yellow); }
 .action { flex: 1; font-size: calc(var(--u) * 16.5); font-weight: 400; padding-bottom: calc(var(--u) * 2); white-space: nowrap; }
 .action.quiet { --face: #d9d3e0; --edge: #9a93ab; font-size: calc(var(--u) * 12.7); }

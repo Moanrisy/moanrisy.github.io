@@ -7,15 +7,16 @@ import kaplay from "../lib/kaplay.js";
 import { loadArt } from "./art/load-art.js";
 import { CONFIG as config } from "./config.js";
 import { FISH_BY_ID } from "./data/fish.js";
-import { input, letGo, listenForKeys, listenForPresses } from "./input.js";
+import { holdToReel, input, letGo, listenForKeys, listenForPresses } from "./input.js";
 import { unlockAchievements } from "./rules/achievements.js";
 import { timeOfDay } from "./rules/calendar.js";
 import * as fishing from "./rules/fishing.js";
 import * as home from "./rules/home.js";
 import { KEY, readSave, writeSave } from "./rules/save.js";
 import { areaAt } from "./rules/sea.js";
+import { escapeStorm, isStormy, tickStorm } from "./rules/storm.js";
 import * as voyage from "./rules/voyage.js";
-import { drawFishing, drawLostAtSea } from "./scenes/fishing.js";
+import { drawFishing, drawLostAtSea, fishingZoom } from "./scenes/fishing.js";
 import { drawHarbour } from "./scenes/harbour.js";
 import { cameraFor, drawSail } from "./scenes/sail.js";
 import { playSound, setEngine, setMusic, setMuted, setRain, setReel } from "./sound.js";
@@ -43,7 +44,7 @@ export const game = {
 const { save, view } = game;
 
 function newView() {
-  return { camera: { x: 0, y: 0 }, isMoving: false, isGoingHome: false, sailTarget: null, areaName: "", secondsToSave: 0 };
+  return { camera: { x: 0, y: 0 }, zoom: 1, isMoving: false, isGoingHome: false, sailTarget: null, areaName: "", secondsToSave: 0 };
 }
 
 let isPlayedElsewhere = false;
@@ -52,7 +53,11 @@ function keep() {
   if (!isPlayedElsewhere) writeSave(storage, save);
 }
 // Phones can close a page without warning, so save when it is hidden.
-document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  keep();
+  if (isStormy(save) && !isPanelOpen()) openLesson(save, "storm", keep); // a pause, for when you come back
+});
 window.addEventListener("pagehide", keep);
 
 // This event only comes when ANOTHER tab saves. Two tabs would write over each other, so this one stops.
@@ -105,7 +110,9 @@ function showScreen() {
     game.session = fishing.newSession();
     view.camera = cameraFor(save.trip, config, SCREEN);
     showSeaHud(save, seaActions);
-    showLessonOnce(save.trip.isAnchored ? "fish" : "sail");
+    // Coming back in the middle of a storm: the lesson is also a pause, so nobody is surprised.
+    if (isStormy(save)) openLesson(save, "storm", keep);
+    else showLessonOnce(save.trip.isAnchored ? "fish" : "sail");
   } else {
     showNoHud();
     if (save.screen === "name") openNameForm(save, nameChosen);
@@ -152,6 +159,8 @@ const openMenu = (open) => () => {
 const homeActions = {
   start() {
     voyage.startTrip(save, config, Math.random);
+    // To try the storm without waiting for bad luck, add #badai to the address.
+    if (window.location.hash === "#badai") save.trip.storm = { startsAt: 5, y: null, isNear: false };
     playSound("start");
     showScreen();
   },
@@ -201,6 +210,11 @@ function toggleSound() {
 
 const seaActions = {
   goHome() {
+    if (isStormy(save)) {
+      playSound("no");
+      toast("Badai! Kemudikan sendiri, ikuti panah.", { picture: "icon-hujan" });
+      return;
+    }
     if (voyage.isInHarbour(save.trip, config)) dockBoat();
     else view.isGoingHome = !view.isGoingHome;
     playSound("button");
@@ -220,6 +234,7 @@ const seaActions = {
       const id = ids[(now + step) % ids.length];
       if (save.bait[id] === 0 || id === ids[now]) continue;
       save.selectedBait = id;
+      game.session.swarm = null; // other bait attracts other fish
       playSound("button");
       return;
     }
@@ -228,18 +243,30 @@ const seaActions = {
   },
   box: () => { if (!isBusyFishing()) openBox(save, null, null); },
   connectAction: (button) => listenForPresses(button, mainPress),
+  connectReel(down, up) {
+    holdToReel(down, 1);
+    holdToReel(up, -1);
+  },
   toggleSound,
 };
 
 function isBusyFishing() {
-  return save.trip?.isAnchored && ["bite", "reeling", "result"].includes(game.session.phase);
+  return save.trip?.isAnchored && ["charging", "bite", "reeling", "result"].includes(game.session.phase);
 }
 
 function dockBoat() {
+  const wasStormy = isStormy(save);
+  const gift = escapeStorm(save, config);
   voyage.dock(save, config);
   playSound("anchor");
   showScreen();
   if (save.hold.length > 0) toast("Kotak ikanmu siap dijual!", { picture: "icon-box" });
+  if (!wasStormy) return;
+  playSound("achievement");
+  toast(`Selamat dari badai! +${gift} Umpan Emas`, { picture: "icon-bait-special", kind: "good", seconds: 5 });
+  checkAchievements();
+  refreshHome();
+  keep();
 }
 
 // The big button, the space bar, and (while fishing) a tap anywhere.
@@ -279,8 +306,10 @@ const MESSAGES = {
   "treasure": ["Peti harta didapat!", { picture: "chest", kind: "good" }],
   "low-gas": ["Bensin menipis. Sebentar lagi harus pulang!", { picture: "icon-gas", seconds: 3 }],
   "last-chance": ["Bensin hanya cukup untuk pulang! Tekan PULANG.", { picture: "icon-gas", kind: "bad", seconds: 6 }],
+  "storm-warning": ["Badai datang! Kemudikan ke pelabuhan!", { picture: "icon-hujan", kind: "bad", seconds: 4 }],
+  "storm-near": ["Badai sudah dekat!", { picture: "icon-hujan", kind: "bad" }],
 };
-const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no", "last-chance": "low-gas" }; // the others have their own sound
+const SOUNDS = { "missed": "escaped", "box-full": "no", "no-bait": "no", "last-chance": "low-gas", "reeled-in": "plop", "storm-warning": "thunder", "storm-near": "thunder", "storm-caught": "thunder" }; // the others have their own sound
 
 function react(events) {
   for (const event of events) {
@@ -292,8 +321,10 @@ function react(events) {
     if (event === "caught") showCatch();
     if (event === "last-chance") letGo(); // the player must choose again to sail on
     if (event === "saved-by-harbour") dockBoat();
-    if (event === "out-of-gas") loseFisher();
-    if (["missed", "escaped", "caught", "cast"].includes(event)) keep();
+    if (event === "storm-warning") meetStorm();
+    if (event === "storm-caught") loseFisher("storm");
+    if (event === "out-of-gas") loseFisher("gas");
+    if (["missed", "escaped", "caught", "cast", "reeled-in", "storm-warning"].includes(event)) keep();
   }
 }
 
@@ -308,8 +339,16 @@ function showCatch() {
   });
 }
 
-function loseFisher() {
-  home.loseFisher(save);
+// From now on, the player steers. The first storm of the family also gets a short lesson.
+function meetStorm() {
+  view.isGoingHome = false;
+  navigator.vibrate?.([200, 100, 200]);
+  if (!save.hasSeenHelp.storm) letGo();
+  showLessonOnce("storm");
+}
+
+function loseFisher(cause) {
+  home.loseFisher(save, cause);
   playSound("lost");
   showScreen();
 }
@@ -327,8 +366,9 @@ k.onUpdate(() => {
   const seconds = Math.min(k.dt(), config.longestFrame);
   view.isMoving = false;
   if (save.screen === "sea" && !isPanelOpen()) {
-    if (save.trip.isAnchored) react(fishing.tickFishing(save, game.session, input.isHolding, seconds, config, Math.random));
+    if (save.trip.isAnchored) fishOneFrame(seconds);
     else sailOneFrame(seconds);
+    if (save.trip && !isPanelOpen()) stormOneFrame(seconds);
     saveSometimes(seconds);
   }
   updateSounds();
@@ -337,6 +377,17 @@ k.onUpdate(() => {
     updateSeaHud(save, game.session, view);
   }
 });
+
+function fishOneFrame(seconds) {
+  react(fishing.tickFishing(save, game.session, input, seconds, config, Math.random));
+  // The camera zooms out for long throws, so you always see the boat and the hook.
+  view.zoom += (fishingZoom(game.session, SCREEN) - view.zoom) * (1 - Math.exp(-6 * seconds));
+}
+
+function stormOneFrame(seconds) {
+  if (isStormy(save) && voyage.isInHarbour(save.trip, config)) dockBoat(); // safe!
+  else react(tickStorm(save, isBusyFishing(), seconds, config));
+}
 
 function sailOneFrame(seconds) {
   view.sailTarget = null;
@@ -385,7 +436,7 @@ function updateSounds() {
   const isReeling = isAtSea && game.session.phase === "reeling" && !isPanelOpen();
   setEngine(view.isMoving ? 0.5 + save.upgrades.engine * 0.15 : 0);
   setReel(isReeling && input.isHolding);
-  setRain(save.weather === "hujan" && save.screen !== "name");
+  setRain((save.weather === "hujan" && save.screen !== "name") || isStormy(save));
   if (save.screen === "lost") setMusic("lost");
   else if (!isAtSea) setMusic("home");
   else if (isReeling) setMusic("fishing");
