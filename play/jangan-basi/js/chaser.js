@@ -1,12 +1,12 @@
 // Draws the danger behind the car: the basi cloud while delivering, flies while picking up.
-// `gap` is a smoothed copy of state.gap, so the chaser glides instead of jumping.
-export function drawChaser(k, state, config, gap) {
+// `view.gap` is a smoothed copy of state.gap, so the chaser glides instead of jumping.
+export function drawChaser(k, state, config, view) {
   // At the biggest gap the chaser would be below the screen, where you could not see it.
   // So we squeeze the distance: biggest gap = just visible, zero = touching the car.
   const carY = config.screenHeight * config.carScreenShare;
   const farthestY = config.screenHeight - 16;
   const nearestY = carY + 14;
-  const share = Math.max(0, gap / config.chaser.maxGap);
+  const share = Math.max(0, view.gap / config.chaser.maxGap);
   const y = nearestY + (farthestY - nearestY) * share;
 
   if (state.phase === "deliver") drawCloud(k, config, y);

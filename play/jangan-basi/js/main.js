@@ -3,11 +3,13 @@
 //   a frame -> rules.js moves the chaser -> the drawing files show the state
 import kaplay from "../lib/kaplay.js";
 import { CONFIG } from "./config.js";
-import { newGame, tap, tick, canRestart } from "./rules.js";
+import { newGame, tap, tick, canRestart, weatherFor } from "./rules.js";
 import { listenForTaps } from "./input.js";
 import { drawRoad } from "./road.js";
 import { drawCar } from "./car.js";
 import { drawChaser } from "./chaser.js";
+import { drawWeather } from "./weather.js";
+import { startEffect, updateEffects, drawEffects } from "./effects.js";
 import { drawHud } from "./hud.js";
 import { playSound } from "./sound.js";
 import { loadBest, saveBest, betterScore } from "./storage.js";
@@ -42,10 +44,8 @@ let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: storage.js handles null */ }
 
 // Exported so that automatic browser tests can look at the game.
-export const game = { state: newGame(config, Math.random) };
-
-// Things we show but that do not change the rules.
-let view = freshView(loadBest(storage));
+// `state` is the rules. `view` is what we show, and it never changes the rules.
+export const game = { state: newGame(config, Math.random), view: freshView(loadBest(storage)) };
 
 function freshView(best) {
   return {
@@ -56,6 +56,8 @@ function freshView(best) {
     secondsSincePhase: 0,
     secondsSinceLoss: 0,
     popup: null,
+    effects: [], // short animations, see effects.js
+    weather: weatherFor(1, config),
     best,
     isNewBest: false,
     canRestart: false,
@@ -64,7 +66,7 @@ function freshView(best) {
 
 function restart() {
   game.state = newGame(config, Math.random);
-  view = freshView(view.best); // kept here too, in case the browser blocks storage
+  game.view = freshView(game.view.best); // kept here too, in case the browser blocks storage
 }
 
 // Opening fullscreen or turning the phone changes the screen's shape.
@@ -78,7 +80,7 @@ window.addEventListener("resize", () => {
 // ---------- Input ----------
 
 listenForTaps((side) => {
-  const { state } = game;
+  const { state, view } = game;
   if (state.lost) {
     if (canRestart(view.secondsSinceLoss, config)) restart();
     return;
@@ -87,21 +89,24 @@ listenForTaps((side) => {
   view.fromX = config.laneX[state.side];
   view.secondsSinceTap = 0;
   const rowBefore = state.rowIndex;
+  const roadRow = state.rowsBefore + state.rowIndex + 1; // keeps counting across phases
   const events = tap(state, side, config, Math.random);
+  view.weather = weatherFor(state.day, config);
 
   // A new phase counts rows from 0 again. Move the camera by the same amount, so nothing jumps.
   if (state.rowIndex === 0) {
     view.cameraRow -= rowBefore + 1;
     view.secondsSincePhase = 0;
   }
-  react(events, side);
+  react(events, side, roadRow);
 });
 
 // ---------- Effects ----------
 
-function react(events, side) {
+function react(events, side, roadRow) {
   for (const event of events) {
     playSound(event);
+    startEffect(game.view.effects, event, { side, roadRow });
     if (event === "school-reached") showPopup("Sip!", "#ffffff", side);
     if (event === "school-missed") showPopup("Terlewat!", "#ff8066", side);
     if (event === "crash" || event === "caught") finish();
@@ -109,11 +114,11 @@ function react(events, side) {
 }
 
 function showPopup(text, color, side) {
-  view.popup = { text, color, x: config.laneX[side], age: 0 };
+  game.view.popup = { text, color, x: config.laneX[side], age: 0 };
 }
 
 function finish() {
-  const { state } = game;
+  const { state, view } = game;
   const score = { day: state.day, portions: state.totalPortions };
   view.isNewBest = score.portions > view.best.portions;
   view.best = betterScore(score, view.best);
@@ -125,9 +130,10 @@ function finish() {
 // ---------- Every frame ----------
 
 k.onUpdate(() => {
-  const { state } = game;
+  const { state, view } = game;
   const seconds = Math.min(k.dt(), config.longestFrame);
-  react(tick(state, seconds, config), state.side);
+  react(tick(state, seconds, config), state.side, state.rowsBefore + state.rowIndex);
+  updateEffects(view.effects, seconds);
 
   view.secondsSinceTap += seconds;
   view.secondsSincePhase += seconds;
@@ -147,8 +153,12 @@ k.onUpdate(() => {
 
 // Order matters: things drawn later appear on top.
 k.onDraw(() => {
-  drawRoad(k, game.state, config, view.cameraRow);
-  drawCar(k, game.state, config, view);
-  drawChaser(k, game.state, config, view.gap);
-  drawHud(k, game.state, config, view);
+  const { state, view } = game;
+  drawRoad(k, state, config, view);
+  drawEffects(k, state, config, view, "ground");
+  drawCar(k, state, config, view);
+  drawEffects(k, state, config, view, "air");
+  drawChaser(k, state, config, view);
+  drawWeather(k, state, config, view);
+  drawHud(k, state, config, view);
 });

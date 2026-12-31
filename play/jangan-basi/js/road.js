@@ -11,7 +11,8 @@ export function rowToY(row, cameraRow, config) {
   return config.screenHeight * config.carScreenShare - (row - cameraRow) * config.rowHeight;
 }
 
-export function drawRoad(k, state, config, cameraRow) {
+export function drawRoad(k, state, config, view) {
+  const { cameraRow } = view;
   const paint = (name) => k.Color.fromHex(COLOR[name]);
   const left = config.laneX.left - 27;
   const right = config.laneX.right + 27;

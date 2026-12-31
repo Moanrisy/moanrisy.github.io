@@ -171,6 +171,11 @@ export function chaserSpeedFor(day, config) {
   return Math.min(maxSpeed, startSpeed + (day - 1) * speedPerDay);
 }
 
+// Delivery and pickup use the same day, so they always have the same weather.
+export function weatherFor(day, config) {
+  return config.weather[(day - 1) % config.weather.length];
+}
+
 // ---------- Small helpers ----------
 
 export function sideFromX(x, width) {
