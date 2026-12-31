@@ -6,8 +6,8 @@
     "color": "#7fd0e6",
     "cover": "covers/warisan-laut.webp",
     "pitch": {
-      "en": "Sail out, catch 24 kinds of fish, and get home before the gas runs out. If you don't, your child takes over the boat.",
-      "id": "Berlayar, tangkap 24 jenis ikan, dan pulang sebelum bensin habis. Kalau tidak, anakmu yang meneruskan perahunya."
+      "en": "Sail out, catch 24 kinds of fish, and get home before the gas runs out.",
+      "id": "Berlayar, tangkap 24 jenis ikan, dan pulang sebelum bensin habis."
     },
     "facts": [
       { "en": "Touch", "id": "Layar sentuh" },
